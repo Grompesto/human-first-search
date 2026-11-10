@@ -5,9 +5,11 @@ import SearchHeading from "@/features/search/components/SearchHeading";
 import SearchResults from "@/features/search/components/SearchResults";
 import type { SearchResult } from "@/features/search/types/search";
 import SearchSettings from "@/features/search/components/SearchSettings";
-import EmptySearchResults from "@/features/search/components/EmptySearchResults";
+import { useState } from 'react'
 
 export default function Home() {
+  const [status, setStatus] = useState<"idle" | "loading" | "success">("idle");
+  const [results, setResults] = useState<SearchResult[]>([]);
   const mockResults: SearchResult[] = [
     {
       id: "1",
@@ -32,8 +34,12 @@ export default function Home() {
     }
   ];
 
-  function handleSearch(query: string) {
+  async function handleSearch(query: string) {
     console.log("Searching for:", query);
+    setStatus("loading");
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    setResults([]);
+    setStatus("success");
   }
 
   return (
@@ -45,8 +51,7 @@ export default function Home() {
         <SearchSettings />
       </div>
       <div>
-        <SearchResults results={mockResults} />
-        <EmptySearchResults />
+        <SearchResults results={results} status={status} />
       </div>
     </main>
   );
