@@ -1,0 +1,6 @@
+{"timestamp":"00:00:01.625","source":"Server","level":"LOG","message":"- Cache Components enabled"}
+{"timestamp":"00:00:01.625","source":"Server","level":"LOG","message":"- Partial Prefetching enabled"}
+{"timestamp":"00:00:01.625","source":"Server","level":"LOG","message":""}
+{"timestamp":"00:00:05.110","source":"Server","level":"LOG","message":"  Turbopack has seen frequent file updates and is waiting for the filesystem to settle (0.5s elapsed so far; last modified: \"\\\\\\\\?\\\\C:\\\\Users\\\\zlaya\\\\human-first-search\\\\frontend\\\\node_modules\\\\next\\\\dist\\\\client\\\\components\\\\errors\")."}
+{"timestamp":"00:00:07.824","source":"Browser","level":"INFO","message":"Download the React DevTools for a better development experience: https://react.dev/link/react-devtools"}
+{"timestamp":"00:00:19.696","source":"Browser","level":"LOG","message":"Searching for: S"}
