@@ -7,8 +7,11 @@ import type { SearchResult } from "@/features/search/types/search";
 import SearchSettings from "@/features/search/components/SearchSettings";
 import { useState } from 'react'
 
+
 export default function Home() {
-  const [status, setStatus] = useState<"idle" | "loading" | "success">("idle");
+  const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
+  const [lastQuery, setLastQuery] = useState("");
+  const [shouldFail, setShouldFail] = useState(true);
   const [results, setResults] = useState<SearchResult[]>([]);
   const mockResults: SearchResult[] = [
     {
@@ -35,11 +38,28 @@ export default function Home() {
   ];
 
   async function handleSearch(query: string) {
+    setLastQuery(query);
     console.log("Searching for:", query);
     setStatus("loading");
     await new Promise(resolve => setTimeout(resolve, 1000));
-    setResults([]);
+    if (query.toLowerCase() === "error" && shouldFail === true) {
+      setShouldFail(false);
+      setStatus("error");
+      return
+    }
+    if (query.toLowerCase() === "empty") {
+      setResults([]);
+    }
+    else {
+      setResults(mockResults);
+    }
     setStatus("success");
+  }
+  function handleRetry() {
+    if (lastQuery) {
+      handleSearch(lastQuery);
+    }
+
   }
 
   return (
@@ -49,9 +69,10 @@ export default function Home() {
         subtitle="Discover the natural web." />
         <SearchForm onSearch={handleSearch} />
         <SearchSettings />
-      </div>
-      <div>
-        <SearchResults results={results} status={status} />
+        <SearchResults 
+        results={results} 
+        status={status} 
+        onRetry={handleRetry}/>
       </div>
     </main>
   );
