@@ -1,5 +1,5 @@
 import type { SearchResult } from "@/features/search/types/search";
-import SearchResultCard from "./SearchResultCard";
+import SearchResultsGarden from "./SearchResultsGarden";
 import EmptySearchResults from "./EmptySearchResults";
 import SearchLoadingState from "./SearchLoadingState";
 import SearchErrorState from "./SearchErrorState";
@@ -23,11 +23,5 @@ export default function SearchResults({ results, status, onRetry }: SearchResult
     else if (status === "error") {
         return <SearchErrorState onRetry={onRetry} />;
     }
-    return (
-        <div className="flex flex-col gap-4 w-full">
-            {results.map(result => (
-                <SearchResultCard key={result.id} result={result} />
-            ))}
-        </div>
-    );
+    return <SearchResultsGarden results={results} />;
 }

@@ -133,4 +133,42 @@
   html {
     @apply font-sans;
   }
+  
+}
+
+@layer utilities {
+  @keyframes growPath {
+    from {
+      stroke-dashoffset: 1500;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  @keyframes bloomLeaf {
+    0% {
+      opacity: 0;
+      transform: scale(0);
+    }
+    70% {
+      opacity: 1;
+      transform: scale(1.15);
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  .animate-path {
+    animation: growPath 1.2s ease-out forwards;
+  }
+
+  .animate-leaf {
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: bottom left;
+    animation: bloomLeaf 0.5s ease-out forwards;
+  }
 }
