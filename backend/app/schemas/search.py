@@ -1,16 +1,22 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, conint
+from typing import List
 
 class SearchRequest(BaseModel):
-    query: str
-    ai_strictness: int = Field(ge=0, le=100)
+    query: str = Field(..., min_length=1, description="Поисковый запрос")
+    ai_strictness: conint(ge=0, le=100) = Field(50, description="Уровень строгости к AI-контенту (0-100)")
+    limit: int = Field(10, ge=1, le=50, description="Количество результатов")
 
-class SearchResult(BaseModel):
+class SearchResultItem(BaseModel):
     id: str
     title: str
     url: str
-    excerpt: str
-    aiScore: int | None = Field(default=None, ge=0, le=100)
+    snippet: str
+    ai_score: float = Field(..., description="Оценка того, насколько документ сгенерирован AI (0.0 - чистый человек, 1.0 - чистый AI)")
+    relevance_score: float = Field(..., description="Базовое релевантное соответствие запросу")
+    final_score: float = Field(..., description="Итоговый скор с учетом ai_strictness")
 
 class SearchResponse(BaseModel):
-    results: list[SearchResult]
+    query: str
+    ai_strictness: int
     total: int
+    results: List[SearchResultItem]
