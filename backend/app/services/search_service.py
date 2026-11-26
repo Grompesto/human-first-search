@@ -1,14 +1,17 @@
-from app.integrations.mock_provider import MockSearchProvider
+from app.integrations.crawler_client import CrawlerCorpusProvider
 
 class SearchService:
     def __init__(self):
-        self.provider = MockSearchProvider()
+        self.provider = CrawlerCorpusProvider(jsonl_path="../data/corpus.jsonl")
 
     async def search(self, query: str, ai_strictness: int) -> list:
         raw_docs = await self.provider.fetch_documents(query)
         
+        if not raw_docs:
+            return []
+        
         processed_results = []
-        strictness_factor = ai_strictness / 100.0
+        strictness_factor = ai_strictness / 100.0  # от 0.0 до 1.0
 
         for doc in raw_docs:
             relevance = doc["relevance_score"]
