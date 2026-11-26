@@ -1,28 +1,20 @@
 from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
-from app.api.v1.endpoints import search
+from app.schemas.search import SearchRequest, SearchResponse
 
-app = FastAPI(
-    title="Human-first Search API",
-    version="0.1.0",
-    description="Backend prototype with AI-content strictness ranking"
-)
+app = FastAPI()
 
-origins = [
-    "http://localhost:3000",
-    "http://127.0.0.1:3000",
-]
+@app.get("/")
+async def output():
+    return {
+        "message": "Human-first Search API"
+    }
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=origins,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
-app.include_router(search.router, prefix="/api/v1", tags=["Search"])
-
-@app.get("/health")
-def health_check():
-    return {"status": "ok"}
+@app.post("/api/search", response_model=SearchResponse)
+async def search(request: SearchRequest):
+    return {
+        "results": [
+            {"id": "1", "title": "Example Result 1", "url": "https://example.com/1", "excerpt": "This is an example search result.", "aiScore": 10},
+            {"id": "2", "title": "Example Result 2", "url": "https://example.com/2", "excerpt": "This is an example search result.", "aiScore": None}
+        ],
+        "total": 2
+    }
