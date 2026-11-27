@@ -11,10 +11,14 @@ class SearchService:
             return []
         
         processed_results = []
-        strictness_factor = ai_strictness / 100.0  # от 0.0 до 1.0
+        strictness_factor = ai_strictness / 100.0
 
         for doc in raw_docs:
             relevance = doc["relevance_score"]
+            
+            if relevance <= 0:
+                continue
+
             ai_score = doc["ai_score"]
             
             penalty = ai_score * strictness_factor * 0.8

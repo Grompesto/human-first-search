@@ -13,6 +13,9 @@ class CrawlerCorpusProvider:
         documents = []
         query_terms = query.lower().split()
 
+        if not query_terms:
+            return []
+
         with open(self.jsonl_path, "r", encoding="utf-8") as f:
             for line in f:
                 if not line.strip():
@@ -29,13 +32,13 @@ class CrawlerCorpusProvider:
                     title_lower = title.lower()
                     
                     matches = sum(1 for term in query_terms if term in title_lower or term in text_lower)
-                    if query_terms:
-                        relevance = min(1.0, (matches / len(query_terms)) * 0.9 + 0.1) if matches > 0 else 0.2
-                    else:
-                        relevance = 0.5
+                    
+                    if matches == 0:
+                        continue
+
+                    relevance = min(1.0, (matches / len(query_terms)) * 0.9 + 0.1)
 
                     snippet = text[:150] + "..." if len(text) > 150 else text
-
                     ai_score = 0.1 if "example" in url else 0.5
 
                     documents.append({
