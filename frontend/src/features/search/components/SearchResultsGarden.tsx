@@ -1,13 +1,15 @@
-"use client";
+'use client';
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState, useEffect } from "react";
 import SearchResultCard from "./SearchResultCard";
 import type { SearchResult } from "@/features/search/types/search";
 import RootConnections from "./RootConnections";
 
 type SearchResultsGardenProps = {
     results: SearchResult[];
-}
+    savedIds: Set<string>;
+    onToggleSave: (result: SearchResult) => void;
+};
 
 export type CardPosition = {
     id: string;
@@ -16,7 +18,7 @@ export type CardPosition = {
     isEven: boolean;
 };
 
-export default function SearchResultsGarden({ results }: SearchResultsGardenProps) {
+export default function SearchResultsGarden({ results, savedIds, onToggleSave }: SearchResultsGardenProps) {
     const containerRef = useRef<HTMLDivElement>(null);
     const [cardPositions, setCardPositions] = useState<CardPosition[]>([]);
     
@@ -45,19 +47,25 @@ export default function SearchResultsGarden({ results }: SearchResultsGardenProp
     }, [results]);
 
     return (
-        <div ref={containerRef} className="relative min-h-[500px]">
+        <div ref={containerRef} className="relative min-h-[500px] w-full">
+            {/* Слой с SVG-ветвями */}
             <div className="absolute inset-0 z-0 pointer-events-none">
                 <RootConnections positions={cardPositions} />
             </div>
             
-            <div className="relative z-10 grid grid-cols-1 md:grid-cols-2 gap-x-50 gap-y-50">
-                {results.map((result, index) => (
+            {/* Выдача выровнена строго по левому краю на уровне searchbar */}
+            <div className="relative z-10 flex flex-col gap-5 w-full">
+                {results.map((result) => (
                     <div 
                         key={result.id}
                         ref={(el) => { cardRefs.current[result.id] = el; }}
-                        className="[&:nth-child(even)]:md:translate-y-6"
+                        className="w-full"
                     >
-                        <SearchResultCard result={result} />
+                        <SearchResultCard 
+                            result={result} 
+                            isSaved={savedIds.has(result.id)}
+                            onToggleSave={onToggleSave}
+                        />
                     </div>
                 ))}
             </div>

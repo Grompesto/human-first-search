@@ -1,11 +1,15 @@
 import type { SearchResult } from "@/features/search/types/search";
 import AIPresenceIndicator from "./AIPresenceIndicator";
+import { Button } from "@/components/ui/button";
+import { Plus, Check } from "lucide-react";
 
 type SearchResultProps = {
     result: SearchResult;
-}
+    isSaved?: boolean;
+    onToggleSave?: (result: SearchResult) => void;
+};
 
-export default function SearchResultCard({ result }: SearchResultProps) {
+export default function SearchResultCard({ result, isSaved = false, onToggleSave }: SearchResultProps) {
     return (
         <div className="
             bg-card/95 backdrop-blur-sm 
@@ -17,7 +21,37 @@ export default function SearchResultCard({ result }: SearchResultProps) {
             transition-all duration-300 
             hover:shadow-md hover:border-[#82966A]/60 hover:-translate-y-0.5
         ">
-            <h2 className="text-olive text-lg font-semibold leading-snug">{result.title}</h2>
+            <div className="flex items-start justify-between gap-3">
+                <h2 className="text-olive text-lg font-semibold leading-snug">{result.title}</h2>
+                {onToggleSave && (
+                    <Button
+                        type="button"
+                        size="sm"
+                        variant={isSaved ? "secondary" : "outline"}
+                        onClick={() => onToggleSave(result)}
+                        className={`
+                            rounded-xl shrink-0 gap-1.5 text-xs transition-all
+                            ${isSaved 
+                                ? "bg-[#82966A]/20 text-olive border-[#82966A]/40 hover:bg-[#82966A]/30" 
+                                : "border-[#82966A]/30 hover:bg-[#82966A]/10 text-foreground"
+                            }
+                        `}
+                    >
+                        {isSaved ? (
+                            <>
+                                <Check className="w-3.5 h-3.5 text-sage" />
+                                <span>Harvested</span>
+                            </>
+                        ) : (
+                            <>
+                                <Plus className="w-3.5 h-3.5 text-sage" />
+                                <span>Harvest</span>
+                            </>
+                        )}
+                    </Button>
+                )}
+            </div>
+
             <a 
                 className="text-sage text-sm hover:underline truncate"
                 href={result.url}
@@ -26,8 +60,8 @@ export default function SearchResultCard({ result }: SearchResultProps) {
             >
                 {result.url}
             </a>
-            <p className="text-foreground text-sm leading-relaxed">{result.excerpt}</p>
-            <AIPresenceIndicator aiScore={result.aiScore} />
+            <p className="text-foreground text-sm leading-relaxed">{result.snippet}</p>
+            <AIPresenceIndicator aiScore={result.ai_score} />
         </div>
     );
 }

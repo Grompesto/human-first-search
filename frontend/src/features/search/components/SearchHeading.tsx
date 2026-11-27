@@ -2,17 +2,22 @@ import { Sprout } from "lucide-react";
 
 type SearchHeadingProps = {
     title: string;
-    subtitle: string;
+    subtitle?: string;
+    compact?: boolean;
 };
 
-export default function SearchHeading({ title, subtitle }: SearchHeadingProps) {
+export default function SearchHeading({ title, subtitle, compact = false }: SearchHeadingProps) {
     return (
-        <div className="flex flex-col items-center gap-2 text-center">
-            <div className="flex items-center gap-2 ">
-                <h1 className="text-4xl font-bold tracking-tight text-olive leading-none">{title}</h1>
-                <Sprout className="h-8 w-8 text-sage" aria-hidden="true" />
+        <div className={`flex flex-col gap-1 ${compact ? "items-start text-left" : "items-center text-center"}`}>
+            <div className="flex items-center gap-2">
+                <h1 className={`font-bold tracking-tight text-olive leading-none ${compact ? "text-2xl" : "text-4xl"}`}>
+                    {title}
+                </h1>
+                <Sprout className={`text-sage ${compact ? "h-6 w-6" : "h-8 w-8"}`} aria-hidden="true" />
             </div>
-            <p className="text-base text-muted-foreground">{subtitle}</p>
+            {!compact && subtitle && (
+                <p className="text-base text-muted-foreground">{subtitle}</p>
+            )}
         </div>
     );
 }

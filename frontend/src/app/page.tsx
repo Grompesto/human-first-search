@@ -3,22 +3,112 @@
 import SearchForm from "@/features/search/components/SearchForm";
 import SearchHeading from "@/features/search/components/SearchHeading";
 import SearchResults from "@/features/search/components/SearchResults";
+import SearchSettings, { type SortOption, type SourceFilter } from "@/features/search/components/SearchSettings";
+import SearchCategoryTabs, { type SearchCategory } from "@/features/search/components/SearchCategoryTabs";
+import GardenBasket from "@/features/search/components/GardenBasket";
 import type { SearchResult } from "@/features/search/types/search";
-import SearchSettings from "@/features/search/components/SearchSettings";
-import { useState } from 'react';
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useState, useMemo } from 'react';
+
+const ITEMS_PER_PAGE = 20;
 
 export default function Home() {
-  const [aiStrictness, setAiStrictness] = useState<number>(50);
+  const [aiStrictness, setAiStrictness] = useState<number>(0);
+  const [sortBy, setSortBy] = useState<SortOption>("best_match");
+  const [sourceFilter, setSourceFilter] = useState<SourceFilter>("all");
+  const [activeCategory, setActiveCategory] = useState<SearchCategory>("all");
+  const [currentPage, setCurrentPage] = useState<number>(1);
+
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [lastQuery, setLastQuery] = useState("");
   const [results, setResults] = useState<SearchResult[]>([]);
+  const [savedResults, setSavedResults] = useState<SearchResult[]>([]);
 
-  const hasSearched = status === "success" || status === "loading";
+  const hasSearched = status !== "idle";
+
+  const savedIds = useMemo(
+    () => new Set(savedResults.map((item) => item.id)),
+    [savedResults]
+  );
+
+  // 1. Полный отфильтрованный и отсортированный список
+  const filteredResults = useMemo(() => {
+    let filtered = [...results];
+
+    if (activeCategory === "articles") {
+      filtered = filtered.filter(
+        (r) =>
+          !r.url.toLowerCase().includes("youtube.com") &&
+          !r.url.toLowerCase().includes("reddit.com")
+      );
+    } else if (activeCategory === "images") {
+      filtered = filtered.filter((r) =>
+        /(commons\.wikimedia|unsplash|flickr|imgur|\.(jpg|jpeg|png|webp|svg))/i.test(r.url)
+      );
+    } else if (activeCategory === "videos") {
+      filtered = filtered.filter((r) =>
+        /(youtube\.com|youtu\.be|vimeo\.com)/i.test(r.url)
+      );
+    } else if (activeCategory === "discussions") {
+      filtered = filtered.filter((r) =>
+        /(reddit\.com|news\.ycombinator|stackoverflow|forum|talk:|discussion)/i.test(
+          `${r.url} ${r.title}`
+        )
+      );
+    }
+
+    if (sourceFilter === "wikipedia") {
+      filtered = filtered.filter((r) => r.url.toLowerCase().includes("wikipedia.org"));
+    } else if (sourceFilter === "other") {
+      filtered = filtered.filter((r) => !r.url.toLowerCase().includes("wikipedia.org"));
+    }
+
+    if (sortBy === "human_first") {
+      filtered.sort((a, b) => a.ai_score - b.ai_score);
+    } else if (sortBy === "keyword_match") {
+      filtered.sort((a, b) => b.relevance_score - a.relevance_score);
+    }
+
+    return filtered;
+  }, [results, activeCategory, sourceFilter, sortBy]);
+
+  // 2. Пагинация: по 20 элементов на страницу
+  const totalPages = Math.max(1, Math.ceil(filteredResults.length / ITEMS_PER_PAGE));
+  const safeCurrentPage = Math.min(currentPage, totalPages);
+
+  const paginatedResults = useMemo(() => {
+    const startIndex = (safeCurrentPage - 1) * ITEMS_PER_PAGE;
+    return filteredResults.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+  }, [filteredResults, safeCurrentPage]);
+
+  function handlePageChange(page: number) {
+    setCurrentPage(page);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function handleToggleSave(result: SearchResult) {
+    setSavedResults((prev) => {
+      const exists = prev.some((item) => item.id === result.id);
+      if (exists) {
+        return prev.filter((item) => item.id !== result.id);
+      }
+      return [...prev, result];
+    });
+  }
+
+  function handleRemoveSaved(id: string) {
+    setSavedResults((prev) => prev.filter((item) => item.id !== id));
+  }
+
+  function handleClearSaved() {
+    setSavedResults([]);
+  }
 
   async function handleSearch(query: string) {
     if (!query.trim()) return;
     
     setLastQuery(query);
+    setCurrentPage(1);
     setStatus("loading");
 
     try {
@@ -30,7 +120,7 @@ export default function Home() {
         body: JSON.stringify({
           query: query,
           ai_strictness: aiStrictness,
-          limit: 10,
+          limit: 20,
         }),
       });
 
@@ -55,16 +145,135 @@ export default function Home() {
   }
 
   return (
-    <main className={`min-h-screen bg-background px-4 py-10 transition-all duration-500 ${hasSearched ? 'flex flex-col justify-start' : 'flex flex-col justify-center'}`}>
-      <div className="flex flex-col gap-6 mx-auto max-w-5xl w-full">
-        <SearchHeading title="Garden Search" subtitle="Discover the natural web." />
-        <SearchForm onSearch={handleSearch} />
-        <SearchSettings /> 
-        <SearchResults 
-          results={results} 
-          status={status} 
-          onRetry={handleRetry}
-        />
+    <main
+      className={`min-h-screen bg-background px-4 md:px-10 transition-all duration-500 ease-in-out ${
+        hasSearched
+          ? "py-5 flex flex-col justify-start"
+          : "py-16 flex flex-col justify-center items-center"
+      }`}
+    >
+      <div
+        className={`w-full transition-all duration-500 ${
+          hasSearched ? "flex flex-col gap-4" : "max-w-2xl flex flex-col gap-6 mx-auto items-center"
+        }`}
+      >
+        {/* Верхняя секция */}
+        <div
+          className={`w-full transition-all duration-500 ${
+            hasSearched
+              ? "grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
+              : "flex flex-col gap-6 items-center"
+          }`}
+        >
+          {/* Левая часть: Заголовок + Строка поиска + Вкладки категорий */}
+          <div
+            className={`flex flex-col gap-3 w-full ${
+              hasSearched ? "lg:col-span-5 items-start pt-1" : "items-center"
+            }`}
+          >
+            <SearchHeading
+              title="Garden Search"
+              subtitle="Discover the natural web."
+              compact={hasSearched}
+            />
+            <SearchForm onSearch={handleSearch} />
+            {hasSearched && (
+              <SearchCategoryTabs
+                activeCategory={activeCategory}
+                onCategoryChange={(cat: SearchCategory) => {
+                  setActiveCategory(cat);
+                  setCurrentPage(1);
+                }}
+              />
+            )}
+          </div>
+
+          {/* Правая часть: Расширенная панель фильтров */}
+          <div className={hasSearched ? "lg:col-span-7 w-full" : "w-full"}>
+            <SearchSettings
+              strictness={aiStrictness}
+              onStrictnessChange={setAiStrictness}
+              sortBy={sortBy}
+              onSortByChange={(sort) => {
+                setSortBy(sort);
+                setCurrentPage(1);
+              }}
+              sourceFilter={sourceFilter}
+              onSourceFilterChange={(src) => {
+                setSourceFilter(src);
+                setCurrentPage(1);
+              }}
+            />
+          </div>
+        </div>
+
+        {/* Рабочая область: выдача слева + Корзина садовника справа */}
+        {hasSearched && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start pt-4 border-t border-[#82966A]/20">
+            <div className="lg:col-span-7 flex flex-col gap-6">
+              <SearchResults
+                results={paginatedResults}
+                status={status}
+                onRetry={handleRetry}
+                savedIds={savedIds}
+                onToggleSave={handleToggleSave}
+              />
+
+              {/* Кнопки переключения страниц в конце выдачи */}
+              {status === "success" && totalPages > 1 && (
+                <nav
+                  aria-label="Search results pagination"
+                  className="flex items-center justify-between pt-4 pb-8 border-t border-[#82966A]/20"
+                >
+                  <button
+                    type="button"
+                    disabled={safeCurrentPage <= 1}
+                    onClick={() => handlePageChange(safeCurrentPage - 1)}
+                    className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium border border-[#82966A]/30 bg-card/90 text-olive hover:bg-[#82966A]/10 disabled:opacity-40 disabled:pointer-events-none transition-all"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                    <span>Previous</span>
+                  </button>
+
+                  <div className="flex items-center gap-1.5">
+                    {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((page) => (
+                      <button
+                        key={page}
+                        type="button"
+                        onClick={() => handlePageChange(page)}
+                        className={`w-9 h-9 rounded-xl text-sm font-medium transition-all ${
+                          safeCurrentPage === page
+                            ? "bg-primary text-primary-foreground shadow-xs"
+                            : "bg-card/80 text-foreground border border-[#82966A]/25 hover:bg-[#82966A]/15"
+                        }`}
+                      >
+                        {page}
+                      </button>
+                    ))}
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={safeCurrentPage >= totalPages}
+                    onClick={() => handlePageChange(safeCurrentPage + 1)}
+                    className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium border border-[#82966A]/30 bg-card/90 text-olive hover:bg-[#82966A]/10 disabled:opacity-40 disabled:pointer-events-none transition-all"
+                  >
+                    <span>Next</span>
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </nav>
+              )}
+            </div>
+
+            <div className="lg:col-span-5 sticky top-6">
+              <GardenBasket
+                savedResults={savedResults}
+                onRemove={handleRemoveSaved}
+                onClear={handleClearSaved}
+              />
+            </div>
+          </div>
+        )}
       </div>
     </main>
   );

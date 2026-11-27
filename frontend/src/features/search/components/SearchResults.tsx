@@ -8,9 +8,11 @@ type SearchResultsProps = {
     results: SearchResult[];
     onRetry: () => void;
     status: "idle" | "loading" | "success" | "error";
+    savedIds: Set<string>;
+    onToggleSave: (result: SearchResult) => void;
 }
 
-export default function SearchResults({ results, status, onRetry }: SearchResultsProps) {
+export default function SearchResults({ results, status, onRetry, savedIds, onToggleSave }: SearchResultsProps) {
     if (status === "idle") {
         return null;
     }
@@ -23,5 +25,11 @@ export default function SearchResults({ results, status, onRetry }: SearchResult
     else if (status === "error") {
         return <SearchErrorState onRetry={onRetry} />;
     }
-    return <SearchResultsGarden results={results} />;
+    return (
+        <SearchResultsGarden 
+            results={results} 
+            savedIds={savedIds} 
+            onToggleSave={onToggleSave} 
+        />
+    );
 }
