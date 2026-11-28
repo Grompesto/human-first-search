@@ -31,7 +31,6 @@ export default function Home() {
     [savedResults]
   );
 
-  // 1. Полный отфильтрованный и отсортированный список
   const filteredResults = useMemo(() => {
     let filtered = [...results];
 
@@ -72,7 +71,6 @@ export default function Home() {
     return filtered;
   }, [results, activeCategory, sourceFilter, sortBy]);
 
-  // 2. Пагинация: по 20 элементов на страницу
   const totalPages = Math.max(1, Math.ceil(filteredResults.length / ITEMS_PER_PAGE));
   const safeCurrentPage = Math.min(currentPage, totalPages);
 
@@ -137,6 +135,13 @@ export default function Home() {
       setStatus("error");
     }
   }
+  
+  function handleResetSearch() {
+    setStatus("idle");
+    setResults([]);
+    setLastQuery("");
+    setCurrentPage(1);
+  }
 
   function handleRetry() {
     if (lastQuery) {
@@ -157,7 +162,6 @@ export default function Home() {
           hasSearched ? "flex flex-col gap-4" : "max-w-2xl flex flex-col gap-6 mx-auto items-center"
         }`}
       >
-        {/* Верхняя секция */}
         <div
           className={`w-full transition-all duration-500 ${
             hasSearched
@@ -165,7 +169,6 @@ export default function Home() {
               : "flex flex-col gap-6 items-center"
           }`}
         >
-          {/* Левая часть: Заголовок + Строка поиска + Вкладки категорий */}
           <div
             className={`flex flex-col gap-3 w-full ${
               hasSearched ? "lg:col-span-5 items-start pt-1" : "items-center"
@@ -175,6 +178,7 @@ export default function Home() {
               title="Garden Search"
               subtitle="Discover the natural web."
               compact={hasSearched}
+              onClick={hasSearched ? handleResetSearch : undefined}
             />
             <SearchForm onSearch={handleSearch} />
             {hasSearched && (
@@ -188,7 +192,6 @@ export default function Home() {
             )}
           </div>
 
-          {/* Правая часть: Расширенная панель фильтров */}
           <div className={hasSearched ? "lg:col-span-7 w-full" : "w-full"}>
             <SearchSettings
               strictness={aiStrictness}
@@ -207,7 +210,6 @@ export default function Home() {
           </div>
         </div>
 
-        {/* Рабочая область: выдача слева + Корзина садовника справа */}
         {hasSearched && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start pt-4 border-t border-[#82966A]/20">
             <div className="lg:col-span-7 flex flex-col gap-6">
@@ -219,7 +221,6 @@ export default function Home() {
                 onToggleSave={handleToggleSave}
               />
 
-              {/* Кнопки переключения страниц в конце выдачи */}
               {status === "success" && totalPages > 1 && (
                 <nav
                   aria-label="Search results pagination"
@@ -229,7 +230,10 @@ export default function Home() {
                     type="button"
                     disabled={safeCurrentPage <= 1}
                     onClick={() => handlePageChange(safeCurrentPage - 1)}
-                    className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium border border-[#82966A]/30 bg-card/90 text-olive hover:bg-[#82966A]/10 disabled:opacity-40 disabled:pointer-events-none transition-all"
+                    className="flex items-center gap-1.5 px-4 py-2 rounded-xl 
+                    text-sm font-medium border border-[#82966A]/30 bg-card/90 
+                    text-olive hover:bg-[#82966A]/10 disabled:opacity-40 
+                    disabled:pointer-events-none transition-all"
                   >
                     <ChevronLeft className="w-4 h-4" />
                     <span>Previous</span>
@@ -256,7 +260,11 @@ export default function Home() {
                     type="button"
                     disabled={safeCurrentPage >= totalPages}
                     onClick={() => handlePageChange(safeCurrentPage + 1)}
-                    className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium border border-[#82966A]/30 bg-card/90 text-olive hover:bg-[#82966A]/10 disabled:opacity-40 disabled:pointer-events-none transition-all"
+                    className="flex items-center gap-1.5 
+                    px-4 py-2 rounded-xl text-sm font-medium 
+                    border border-[#82966A]/30 bg-card/90 
+                    text-olive hover:bg-[#82966A]/10 disabled:opacity-40 
+                    disabled:pointer-events-none transition-all"
                   >
                     <span>Next</span>
                     <ChevronRight className="w-4 h-4" />

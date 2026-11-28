@@ -46,7 +46,6 @@ export default function SearchSettings({
             w-full 
             transition-all duration-300
         ">
-            {/* Шапка панели фильтров */}
             <div className="flex items-center justify-between border-b border-[#82966A]/15 pb-2.5">
                 <div className="flex items-center gap-2">
                     <SlidersHorizontal className="w-4 h-4 text-sage" />
@@ -64,9 +63,7 @@ export default function SearchSettings({
                 </Button>
             </div>
 
-            {/* Сетка внутри панели: слева AI-слайдер, справа понятная сортировка и источник */}
             <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
-                {/* Левая часть (6 колонок): AI Strictness */}
                 <div className="md:col-span-6 flex flex-col gap-2.5">
                     <div className="flex items-center justify-between text-sm">
                         <span className="font-medium text-olive">AI Strictness</span>
@@ -95,9 +92,7 @@ export default function SearchSettings({
                     />
                 </div>
 
-                {/* Правая часть (6 колонок): Сортировка и Источник */}
                 <div className="md:col-span-6 flex flex-col gap-3 md:border-l md:border-[#82966A]/15 md:pl-5">
-                    {/* Сортировка */}
                     <div className="flex flex-col gap-1.5">
                         <label className="text-xs font-medium text-olive">Sort By</label>
                         <div className="flex flex-wrap gap-1.5">
@@ -122,7 +117,6 @@ export default function SearchSettings({
                         </div>
                     </div>
 
-                    {/* Источник на всю ширину */}
                     <div className="flex flex-col gap-1.5">
                         <label className="text-xs font-medium text-olive">Source Domain</label>
                         <div className="flex gap-1.5">

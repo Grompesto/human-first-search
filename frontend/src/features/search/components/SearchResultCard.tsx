@@ -1,7 +1,7 @@
 import type { SearchResult } from "@/features/search/types/search";
 import AIPresenceIndicator from "./AIPresenceIndicator";
 import { Button } from "@/components/ui/button";
-import { Plus, Check } from "lucide-react";
+import { Plus, Check, ExternalLink } from "lucide-react";
 
 type SearchResultProps = {
     result: SearchResult;
@@ -22,7 +22,18 @@ export default function SearchResultCard({ result, isSaved = false, onToggleSave
             hover:shadow-md hover:border-[#82966A]/60 hover:-translate-y-0.5
         ">
             <div className="flex items-start justify-between gap-3">
-                <h2 className="text-olive text-lg font-semibold leading-snug">{result.title}</h2>
+                <a 
+                    href={result.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group flex items-center gap-1.5 min-w-0"
+                >
+                    <h2 className="text-olive text-lg font-semibold leading-snug group-hover:underline truncate">
+                        {result.title}
+                    </h2>
+                    <ExternalLink className="w-4 h-4 shrink-0 text-sage opacity-0 group-hover:opacity-100 transition-opacity" />
+                </a>
+
                 {onToggleSave && (
                     <Button
                         type="button"
