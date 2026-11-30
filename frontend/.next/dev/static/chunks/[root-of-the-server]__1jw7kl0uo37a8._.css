@@ -146,11 +146,6 @@
       --tw-translate-x: 0;
       --tw-translate-y: 0;
       --tw-translate-z: 0;
-      --tw-rotate-x: initial;
-      --tw-rotate-y: initial;
-      --tw-rotate-z: initial;
-      --tw-skew-x: initial;
-      --tw-skew-y: initial;
       --tw-border-style: solid;
       --tw-leading: initial;
       --tw-font-weight: initial;
@@ -525,10 +520,6 @@
     container: field-group / inline-size;
   }
 
-  .pointer-events-none {
-    pointer-events: none;
-  }
-
   .absolute {
     position: absolute;
   }
@@ -567,14 +558,6 @@
 
   .isolate {
     isolation: isolate;
-  }
-
-  .z-0 {
-    z-index: 0;
-  }
-
-  .z-10 {
-    z-index: 10;
   }
 
   .z-50 {
@@ -714,10 +697,6 @@
     max-height: 55vh;
   }
 
-  .min-h-\[500px\] {
-    min-height: 500px;
-  }
-
   .min-h-full {
     min-height: 100%;
   }
@@ -801,10 +780,6 @@
 
   .rotate-45 {
     rotate: 45deg;
-  }
-
-  .transform {
-    transform: var(--tw-rotate-x, ) var(--tw-rotate-y, ) var(--tw-rotate-z, ) var(--tw-skew-x, ) var(--tw-skew-y, );
   }
 
   .animate-spin {
@@ -923,10 +898,6 @@
 
   .overflow-hidden {
     overflow: hidden;
-  }
-
-  .overflow-visible {
-    overflow: visible;
   }
 
   .overflow-x-auto {
@@ -1482,22 +1453,6 @@
 
   .opacity-0 {
     opacity: 0;
-  }
-
-  .opacity-75 {
-    opacity: .75;
-  }
-
-  .opacity-80 {
-    opacity: .8;
-  }
-
-  .opacity-90 {
-    opacity: .9;
-  }
-
-  .opacity-95 {
-    opacity: .95;
   }
 
   .shadow-sm {
@@ -2953,31 +2908,6 @@
   syntax: "*";
   inherits: false;
   initial-value: 0;
-}
-
-@property --tw-rotate-x {
-  syntax: "*";
-  inherits: false
-}
-
-@property --tw-rotate-y {
-  syntax: "*";
-  inherits: false
-}
-
-@property --tw-rotate-z {
-  syntax: "*";
-  inherits: false
-}
-
-@property --tw-skew-x {
-  syntax: "*";
-  inherits: false
-}
-
-@property --tw-skew-y {
-  syntax: "*";
-  inherits: false
 }
 
 @property --tw-border-style {
