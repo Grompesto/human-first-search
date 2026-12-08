@@ -5,6 +5,7 @@ import SearchHeading from "@/features/search/components/SearchHeading";
 import SearchResults from "@/features/search/components/SearchResults";
 import SearchSettings, { type SortOption, type SourceFilter } from "@/features/search/components/SearchSettings";
 import SearchCategoryTabs, { type SearchCategory } from "@/features/search/components/SearchCategoryTabs";
+import SearchRoots from "@/features/search/components/SearchRoots";
 import GardenBasket from "@/features/search/components/GardenBasket";
 import type { SearchResult } from "@/features/search/types/search";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -18,6 +19,8 @@ export default function Home() {
   const [sourceFilter, setSourceFilter] = useState<SourceFilter>("all");
   const [activeCategory, setActiveCategory] = useState<SearchCategory>("all");
   const [currentPage, setCurrentPage] = useState<number>(1);
+  const [isFiltersCollapsed, setIsFiltersCollapsed] = useState<boolean>(false);
+  const [searchCount, setSearchCount] = useState<number>(0);
 
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [lastQuery, setLastQuery] = useState("");
@@ -102,9 +105,16 @@ export default function Home() {
     setSavedResults([]);
   }
 
+  function handleResetSearch() {
+    setStatus("idle");
+    setResults([]);
+    setLastQuery("");
+    setCurrentPage(1);
+  }
+
   async function handleSearch(query: string) {
     if (!query.trim()) return;
-    
+
     setLastQuery(query);
     setCurrentPage(1);
     setStatus("loading");
@@ -118,7 +128,7 @@ export default function Home() {
         body: JSON.stringify({
           query: query,
           ai_strictness: aiStrictness,
-          limit: 20,
+          limit: 50,
         }),
       });
 
@@ -127,20 +137,14 @@ export default function Home() {
       }
 
       const data = await response.json();
-      
+
       setResults(data.results);
+      setSearchCount((prev) => prev + 1);
       setStatus("success");
     } catch (error) {
       console.error("Error during search process:", error);
       setStatus("error");
     }
-  }
-  
-  function handleResetSearch() {
-    setStatus("idle");
-    setResults([]);
-    setLastQuery("");
-    setCurrentPage(1);
   }
 
   function handleRetry() {
@@ -170,7 +174,7 @@ export default function Home() {
           }`}
         >
           <div
-            className={`flex flex-col gap-3 w-full ${
+            className={`flex flex-col gap-2.5 w-full ${
               hasSearched ? "lg:col-span-5 items-start pt-1" : "items-center"
             }`}
           >
@@ -181,6 +185,7 @@ export default function Home() {
               onClick={hasSearched ? handleResetSearch : undefined}
             />
             <SearchForm onSearch={handleSearch} />
+            <SearchRoots searchCount={searchCount} />
             {hasSearched && (
               <SearchCategoryTabs
                 activeCategory={activeCategory}
@@ -206,6 +211,8 @@ export default function Home() {
                 setSourceFilter(src);
                 setCurrentPage(1);
               }}
+              isCollapsed={isFiltersCollapsed}
+              onToggleCollapse={() => setIsFiltersCollapsed((prev) => !prev)}
             />
           </div>
         </div>
@@ -230,10 +237,7 @@ export default function Home() {
                     type="button"
                     disabled={safeCurrentPage <= 1}
                     onClick={() => handlePageChange(safeCurrentPage - 1)}
-                    className="flex items-center gap-1.5 px-4 py-2 rounded-xl 
-                    text-sm font-medium border border-[#82966A]/30 bg-card/90 
-                    text-olive hover:bg-[#82966A]/10 disabled:opacity-40 
-                    disabled:pointer-events-none transition-all"
+                    className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium border border-[#82966A]/30 bg-card/90 text-olive hover:bg-[#82966A]/10 disabled:opacity-40 disabled:pointer-events-none transition-all"
                   >
                     <ChevronLeft className="w-4 h-4" />
                     <span>Previous</span>
@@ -260,11 +264,7 @@ export default function Home() {
                     type="button"
                     disabled={safeCurrentPage >= totalPages}
                     onClick={() => handlePageChange(safeCurrentPage + 1)}
-                    className="flex items-center gap-1.5 
-                    px-4 py-2 rounded-xl text-sm font-medium 
-                    border border-[#82966A]/30 bg-card/90 
-                    text-olive hover:bg-[#82966A]/10 disabled:opacity-40 
-                    disabled:pointer-events-none transition-all"
+                    className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium border border-[#82966A]/30 bg-card/90 text-olive hover:bg-[#82966A]/10 disabled:opacity-40 disabled:pointer-events-none transition-all"
                   >
                     <span>Next</span>
                     <ChevronRight className="w-4 h-4" />
