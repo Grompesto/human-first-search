@@ -110,6 +110,27 @@ class PageStore:
             self._upsert_encoded(encoded)
             return write_embeddings(self._connection, encoded[0], encoded[4], prepared)
 
+    def reuse_indexed(self, record: Mapping, fingerprint: str) -> int | None:
+        """Atomically update metadata only if exact body/profile embeddings exist.
+
+        Return their chunk count (possibly zero), or None when encoding is needed.
+        Checking and updating under the same lock prevents a stale cache decision.
+        """
+        encoded = _encode_page(record)
+        with self._transaction():
+            row = self._connection.execute("""
+                SELECT count(c.chunk_index) AS chunks FROM semantic_pages AS s
+                JOIN pages AS p ON p.id = s.page_id AND p.text_hash = s.text_hash
+                LEFT JOIN semantic_chunks AS c
+                    ON c.page_id = s.page_id AND c.fingerprint = s.fingerprint
+                WHERE p.page_id = ? AND p.text_hash = ? AND p.text = ? AND s.fingerprint = ?
+                GROUP BY s.page_id, s.fingerprint
+            """, (encoded[0], encoded[4], encoded[3], fingerprint)).fetchone()
+            if row is None:
+                return None
+            self._upsert_encoded(encoded)
+            return row["chunks"]
+
     def save_embeddings(self, page_id: str, text_hash: str, profile: Mapping, chunks, vectors) -> str:
         """Backfill an existing page; reject results for a changed/deleted source."""
         page = self.get(page_id)

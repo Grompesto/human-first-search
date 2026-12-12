@@ -1,4 +1,4 @@
-"""Command-line entry point for local import and keyword search."""
+"""Command-line entry point for local import, indexing and keyword search."""
 
 import argparse
 from dataclasses import asdict
@@ -8,7 +8,16 @@ import sqlite3
 import sys
 
 from .ingest import import_jsonl
+from .indexing import index_jsonl
+from .e5 import E5Encoder
 from .store import PageStore
+
+
+def _positive_int(value: str) -> int:
+    number = int(value)
+    if number < 1:
+        raise argparse.ArgumentTypeError("Value must be positive")
+    return number
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -17,6 +26,12 @@ def main(argv: list[str] | None = None) -> int:
     ingest = commands.add_parser("import-jsonl", help="Atomically import crawler pages")
     ingest.add_argument("source", type=Path, help="Crawler schema-1 UTF-8 JSONL file")
     ingest.add_argument("--database", type=Path, required=True, help="SQLite database path")
+    index = commands.add_parser("index-jsonl", help="Index pages with local E5; reuse unchanged embeddings")
+    index.add_argument("source", type=Path, help="Crawler schema-1 UTF-8 JSONL file")
+    index.add_argument("--database", type=Path, required=True, help="SQLite database path")
+    index.add_argument("--model-dir", type=Path, required=True, help="Prepared local E5 model directory")
+    index.add_argument("--batch-size", type=_positive_int, default=16, help="Passages per inference batch")
+    index.add_argument("--max-records", type=_positive_int, help="Process at most this many input records")
     search = commands.add_parser("search-keyword", help="Find Top-K pages with BM25")
     search.add_argument("query", help="Ordinary words; FTS operators are treated as words")
     search.add_argument("--database", type=Path, required=True, help="Existing SQLite database")
@@ -26,7 +41,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if str(args.database) == ":memory:":
             raise ValueError("An on-disk database path is required for this command")
-        if args.command == "import-jsonl":
+        if args.command in ("import-jsonl", "index-jsonl"):
             # Also catch hard links: an empty source must never become its own DB.
             if args.source.resolve() == args.database.resolve() or (
                 args.database.exists() and args.source.samefile(args.database)
@@ -34,17 +49,32 @@ def main(argv: list[str] | None = None) -> int:
                 raise ValueError("Source and database must be different files")
             if not args.source.is_file():
                 raise ValueError(f"Source is not a file: {args.source}")
-            with PageStore(args.database) as store:
-                imported = import_jsonl(store, args.source)
-                report = {"records_imported": imported, "total_pages": store.count()}
+            if args.command == "import-jsonl":
+                with PageStore(args.database) as store:
+                    imported = import_jsonl(store, args.source)
+                    report = {"records_imported": imported, "total_pages": store.count()}
+            else:
+                encoder = E5Encoder(args.model_dir)
+                with PageStore(args.database) as store:
+                    progress = index_jsonl(store, args.source, encoder, batch_size=args.batch_size,
+                                          max_records=args.max_records,
+                                          on_progress=lambda state: print(json.dumps(asdict(state)),
+                                              file=sys.stderr, flush=True))
+                    report = {**asdict(progress), "total_pages": store.count(),
+                              "max_records": args.max_records}
         else:
             if not args.database.is_file():
                 raise ValueError(f"Database is not a file: {args.database}")
             with PageStore(args.database) as store:
                 report = {"mode": "keyword", "results": [asdict(page) for page in
                           store.search_keyword(args.query, top_k=args.top_k)]}
-    except (OSError, sqlite3.Error, ValueError, TypeError) as error:
-        operation = "Import" if args.command == "import-jsonl" else "Search"
+    except KeyboardInterrupt:
+        message = ("Interrupted; committed records remain. Rerun indexing to resume."
+                   if args.command == "index-jsonl" else "Interrupted")
+        print(message, file=sys.stderr)
+        return 130
+    except (OSError, sqlite3.Error, ValueError, TypeError, RuntimeError) as error:
+        operation = {"import-jsonl": "Import", "index-jsonl": "Index"}.get(args.command, "Search")
         print(f"{operation} failed: {error}", file=sys.stderr)
         return 1
 

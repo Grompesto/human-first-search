@@ -108,7 +108,9 @@ for a failed embedding service; the future search engine must report its mode.
 5. **Semantic retrieval done:** exact cosine, maximum chunk score per page and
    hydrated semantic Top-K. Next: corpus indexing/RRF orchestration. Updates remove
    stale chunks/vectors; deletion removes all page representations.
-6. Relevance evaluation comparing keyword, semantic and hybrid results, then an
+6. **Corpus indexing done:** resumable [JSONL indexing](corpus-indexing.md), exact
+   body/profile reuse and per-record commits. Next: hybrid orchestration and
+   relevance evaluation comparing keyword, semantic and hybrid results, then an
    API adapter and end-to-end corpus import/update/delete/search demonstration.
 
 Each step gets its own reviewable commit. Crawler changes take priority only

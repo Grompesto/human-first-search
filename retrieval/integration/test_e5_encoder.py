@@ -2,7 +2,10 @@
 
 import os
 import hashlib
+import json
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -129,6 +132,35 @@ class E5EncoderIntegrationTest(unittest.TestCase):
                 store.delete(records[0]["page_id"])
                 self.assertNotIn(records[0]["page_id"], [hit.page_id for hit in
                                  store.search_semantic(query, self.encoder.fingerprint)])
+
+    def test_indexing_cli_reuses_real_embeddings_after_restart(self):
+        bodies = ["A rollback reverses uncommitted database modifications.",
+                  "A telescope observes distant galaxies."]
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "corpus.jsonl"
+            database = Path(directory) / "pages.sqlite3"
+            records = []
+            for i, body in enumerate(bodies):
+                url = f"https://example.com/index/{i}"
+                records.append({"schema_version": 1, "url": url, "title": str(i), "text": body,
+                                "page_id": "sha256:" + hashlib.sha256(url.encode()).hexdigest(),
+                                "text_hash": "sha256:" + hashlib.sha256(body.encode()).hexdigest()})
+            source.write_text("".join(json.dumps(record) + "\n" for record in records), encoding="utf-8")
+            command = [sys.executable, "-B", "-m", "retrieval", "index-jsonl", str(source),
+                       "--database", str(database), "--model-dir", str(self.directory)]
+            reports = []
+            for _ in range(2):
+                result = subprocess.run(command, cwd=Path(__file__).resolve().parents[2],
+                                        capture_output=True, encoding="utf-8", timeout=60)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                reports.append(json.loads(result.stdout))
+            self.assertEqual((reports[0]["indexed_records"], reports[0]["reused_records"]), (2, 0))
+            self.assertEqual((reports[1]["indexed_records"], reports[1]["reused_records"],
+                              reports[1]["chunks_written"]), (0, 2, 0))
+            with PageStore(database) as store:
+                self.assertEqual(store.count(), 2)
+                for record in records:
+                    self.assertEqual(store.get(record["page_id"]), record)
 
 
 if __name__ == "__main__":

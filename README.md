@@ -18,7 +18,8 @@ The semantic component provides token-aware source-preserving
 [text chunking](docs/semantic-chunking.md) and an optional
 [E5 CPU encoder](docs/e5-encoder.md) with verified model artifacts. Vector
 storage and exact cosine page search are [available](docs/vector-storage.md).
-Corpus indexing and hybrid orchestration are the next steps.
+[Corpus indexing](docs/corpus-indexing.md) is resumable and reuses unchanged
+embeddings. Hybrid search orchestration is the next step.
 
 For indexer development, start with [the handoff guide](docs/indexer-handoff.md):
 input fields, stable IDs, updates/chunks and verification of the local development

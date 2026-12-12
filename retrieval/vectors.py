@@ -48,8 +48,8 @@ def unpack_vector(packed: bytes, dimension: int) -> tuple[float, ...]:
     return values
 
 
-def prepare_embeddings(profile: Mapping, chunks: Sequence[TextChunk], vectors,
-                       text: str) -> PreparedEmbeddings:
+def profile_signature(profile: Mapping) -> tuple[str, int, str]:
+    """Use one canonical profile identity for storage and indexing reuse checks."""
     dimension = profile["artifacts"]["dimension"]
     if isinstance(dimension, bool) or not isinstance(dimension, int) or dimension < 1:
         raise ValueError("Profile dimension must be a positive integer")
@@ -57,6 +57,12 @@ def prepare_embeddings(profile: Mapping, chunks: Sequence[TextChunk], vectors,
         raise ValueError("Embedding storage requires L2-normalized vectors")
     profile_json = json.dumps(dict(profile), sort_keys=True, separators=(",", ":"), allow_nan=False)
     fingerprint = "sha256:" + hashlib.sha256(profile_json.encode("utf-8")).hexdigest()
+    return fingerprint, dimension, profile_json
+
+
+def prepare_embeddings(profile: Mapping, chunks: Sequence[TextChunk], vectors,
+                       text: str) -> PreparedEmbeddings:
+    fingerprint, dimension, profile_json = profile_signature(profile)
     rows = []
     sentinel = object()
     previous_start = -1
