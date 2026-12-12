@@ -19,7 +19,13 @@ The semantic component provides token-aware source-preserving
 [E5 CPU encoder](docs/e5-encoder.md) with verified model artifacts. Vector
 storage and exact cosine page search are [available](docs/vector-storage.md).
 [Corpus indexing](docs/corpus-indexing.md) is resumable and reuses unchanged
-embeddings. Hybrid search orchestration is the next step.
+embeddings. [Hybrid search](docs/hybrid-search.md) combines BM25 and E5 through
+RRF and exposes a query-to-Top-K API and CLI. Relevance evaluation and backend
+integration remain.
+
+The [full retrieval acceptance](docs/retrieval-acceptance-2026-12-12.md) records
+the local 500-page/3849-vector index, replay without recomputing embeddings,
+hybrid CLI/API checks and current relevance limitations.
 
 For indexer development, start with [the handoff guide](docs/indexer-handoff.md):
 input fields, stable IDs, updates/chunks and verification of the local development

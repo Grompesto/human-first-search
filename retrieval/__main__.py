@@ -10,6 +10,7 @@ import sys
 from .ingest import import_jsonl
 from .indexing import index_jsonl
 from .e5 import E5Encoder
+from .hybrid import HybridSearch
 from .store import PageStore
 
 
@@ -36,6 +37,13 @@ def main(argv: list[str] | None = None) -> int:
     search.add_argument("query", help="Ordinary words; FTS operators are treated as words")
     search.add_argument("--database", type=Path, required=True, help="Existing SQLite database")
     search.add_argument("--top-k", type=int, default=10, help="Maximum results, 0 to 1000 (default 10)")
+    hybrid = commands.add_parser("search", help="Hybrid BM25 + E5 search fused with RRF")
+    hybrid.add_argument("query", help="English query text")
+    hybrid.add_argument("--database", type=Path, required=True, help="Existing indexed SQLite database")
+    hybrid.add_argument("--model-dir", type=Path, required=True, help="Prepared local E5 directory")
+    hybrid.add_argument("--top-k", type=int, default=10)
+    hybrid.add_argument("--candidate-k", type=int, help="Per-method candidate count (default max(50, top_k))")
+    hybrid.add_argument("--rank-constant", type=_positive_int, default=60)
     args = parser.parse_args(argv)
 
     try:
@@ -66,8 +74,15 @@ def main(argv: list[str] | None = None) -> int:
             if not args.database.is_file():
                 raise ValueError(f"Database is not a file: {args.database}")
             with PageStore(args.database) as store:
-                report = {"mode": "keyword", "results": [asdict(page) for page in
-                          store.search_keyword(args.query, top_k=args.top_k)]}
+                if args.command == "search-keyword":
+                    report = {"mode": "keyword", "results": [asdict(page) for page in
+                              store.search_keyword(args.query, top_k=args.top_k)]}
+                else:
+                    encoder = E5Encoder(args.model_dir)
+                    results = HybridSearch(store, encoder).search(args.query, top_k=args.top_k,
+                                candidate_k=args.candidate_k, rank_constant=args.rank_constant)
+                    report = {"mode": "hybrid", "fingerprint": encoder.fingerprint,
+                              "results": [asdict(page) for page in results]}
     except KeyboardInterrupt:
         message = ("Interrupted; committed records remain. Rerun indexing to resume."
                    if args.command == "index-jsonl" else "Interrupted")

@@ -66,3 +66,8 @@ failure/resume, old-version preservation, progress ordering, limits and lock
 lifetime. They do not measure semantic quality. The real-model suite additionally
 runs the actual CLI twice on two pages: the first pass computes E5 embeddings,
 the second reuses both after a process restart.
+
+The [full-corpus acceptance](retrieval-acceptance-2026-12-12.md) additionally ran
+the real CLI over all 500 saved pages, produced 3849 E5 vectors and then reused
+all 500 records with zero new embeddings. Exact records, source hash, foreign
+keys and FTS integrity were checked after reopening the database.

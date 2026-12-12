@@ -11,7 +11,7 @@ import unittest
 
 import numpy as np
 
-from retrieval import E5Encoder, PageStore, download_e5
+from retrieval import E5Encoder, HybridSearch, IndexNotReady, PageStore, download_e5, index_jsonl
 
 
 class E5EncoderIntegrationTest(unittest.TestCase):
@@ -161,6 +161,41 @@ class E5EncoderIntegrationTest(unittest.TestCase):
                 self.assertEqual(store.count(), 2)
                 for record in records:
                     self.assertEqual(store.get(record["page_id"]), record)
+
+    def test_real_hybrid_api_and_cli_return_shared_rank_provenance(self):
+        bodies = ["A rollback reverses uncommitted database modifications.",
+                  "A telescope observes distant galaxies."]
+        records = []
+        for i, body in enumerate(bodies):
+            url = f"https://example.com/hybrid/{i}"
+            records.append({"schema_version": 1, "url": url, "title": str(i), "text": body,
+                            "page_id": "sha256:" + hashlib.sha256(url.encode()).hexdigest(),
+                            "text_hash": "sha256:" + hashlib.sha256(body.encode()).hexdigest()})
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "corpus.jsonl"
+            database = Path(directory) / "pages.sqlite3"
+            source.write_text("".join(json.dumps(record) + "\n" for record in records), encoding="utf-8")
+            with PageStore(database) as store:
+                index_jsonl(store, source, self.encoder)
+                hits = HybridSearch(store, self.encoder).search("rollback transaction", top_k=2)
+                self.assertEqual(hits[0].page_id, records[0]["page_id"])
+                self.assertEqual((hits[0].keyword_rank, hits[0].semantic_rank), (1, 1))
+            result = subprocess.run([sys.executable, "-B", "-m", "retrieval", "search",
+                                     "rollback transaction", "--database", str(database),
+                                     "--model-dir", str(self.directory), "--top-k", "2"],
+                                    cwd=Path(__file__).resolve().parents[2], capture_output=True,
+                                    encoding="utf-8", timeout=60)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            report = json.loads(result.stdout)
+            self.assertEqual(report["mode"], "hybrid")
+            self.assertEqual(report["fingerprint"], self.encoder.fingerprint)
+            self.assertEqual(report["results"][0]["page_id"], records[0]["page_id"])
+            with PageStore(database) as store:
+                changed = "Changed body"
+                store.upsert({**records[0], "text": changed,
+                              "text_hash": "sha256:" + hashlib.sha256(changed.encode()).hexdigest()})
+                with self.assertRaises(IndexNotReady):
+                    HybridSearch(store, self.encoder).search("rollback transaction")
 
 
 if __name__ == "__main__":

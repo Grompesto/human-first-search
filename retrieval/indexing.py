@@ -14,8 +14,11 @@ from .vectors import profile_signature
 
 
 class PageEncoder(Protocol):
-    profile: dict
-    fingerprint: str
+    @property
+    def profile(self) -> dict: ...
+
+    @property
+    def fingerprint(self) -> str: ...
 
     def split(self, text: str) -> list[TextChunk]: ...
     def encode_passages(self, texts: list[str], *, batch_size: int): ...

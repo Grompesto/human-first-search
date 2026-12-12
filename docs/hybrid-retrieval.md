@@ -11,8 +11,9 @@ embedding model support and a later FastAPI adapter.
 **Implemented:** page-level reciprocal rank fusion (RRF), its immutable result
 type, transactional SQLite page storage, JSONL import, BM25 keyword search and
 offline tests. The optional [E5 CPU encoder](e5-encoder.md) now computes embeddings;
-[transactional vector storage](vector-storage.md) is available. The complete
-hybrid query-to-pages engine is pending.
+[transactional vector storage](vector-storage.md) is available. The
+[hybrid query-to-Top-K API/CLI](hybrid-search.md) is implemented; labeled relevance
+evaluation and HTTP backend integration remain.
 
 Token-aware source-preserving chunking is also implemented. See the
 [E5 model choice, chunk contract and validation limits](semantic-chunking.md).
@@ -38,7 +39,7 @@ documents asymmetric query-to-passage search and the `encode_query` /
 pinned revision, with verified local weights and a working CPU adapter. Full-corpus
 embedding cost and retrieval relevance remain to be measured.
 
-The planned flow is:
+The component flow is:
 
 ```mermaid
 flowchart LR
@@ -108,8 +109,8 @@ for a failed embedding service; the future search engine must report its mode.
 5. **Semantic retrieval done:** exact cosine, maximum chunk score per page and
    hydrated semantic Top-K. Next: corpus indexing/RRF orchestration. Updates remove
    stale chunks/vectors; deletion removes all page representations.
-6. **Corpus indexing done:** resumable [JSONL indexing](corpus-indexing.md), exact
-   body/profile reuse and per-record commits. Next: hybrid orchestration and
+6. **Indexing/hybrid orchestration done:** resumable [JSONL indexing](corpus-indexing.md),
+   body/profile reuse and a [combined search API/CLI](hybrid-search.md). Next:
    relevance evaluation comparing keyword, semantic and hybrid results, then an
    API adapter and end-to-end corpus import/update/delete/search demonstration.
 

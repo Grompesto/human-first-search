@@ -63,3 +63,10 @@ add_test(NAME retrieval.indexing
 set_tests_properties(retrieval.indexing PROPERTIES
     WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
     TIMEOUT 30)
+
+add_test(NAME retrieval.hybrid
+    COMMAND "${Python3_EXECUTABLE}" -B -m unittest discover
+        -s retrieval/tests -p test_hybrid.py -v)
+set_tests_properties(retrieval.hybrid PROPERTIES
+    WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
+    TIMEOUT 30)

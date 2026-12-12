@@ -8,6 +8,7 @@ from os import PathLike
 import sqlite3
 
 from .keyword import KeywordPage, keyword_expression
+from .hybrid import HybridPage, IndexNotReady, combine_rankings, hybrid_options
 from .schema import initialize_schema
 from .semantic import SemanticPage, search_semantic
 from .vectors import prepare_embeddings, write_embeddings
@@ -160,6 +161,28 @@ class PageStore:
             raise ValueError("top_k must be between 0 and 1000")
         with self._transaction(write=False):
             return search_semantic(self._connection, query_vector, fingerprint, top_k)
+
+    def search_hybrid(self, query: str, query_vector, fingerprint: str, *, top_k: int = 10,
+                      candidate_k: int | None = None, rank_constant: int = 60) -> list[HybridPage]:
+        """Combine both retrievers and hydrate results within one database snapshot."""
+        candidates = hybrid_options(top_k, candidate_k, rank_constant)
+        keyword_expression(query)
+        if not query.strip() or top_k == 0:
+            return []
+        with self._transaction(write=False):
+            total = self.count()
+            if total == 0:
+                return []
+            indexed = self._connection.execute("""
+                SELECT count(*) FROM semantic_pages AS s JOIN pages AS p
+                    ON p.id = s.page_id AND p.text_hash = s.text_hash
+                WHERE s.fingerprint = ?
+            """, (fingerprint,)).fetchone()[0]
+            if indexed != total:
+                raise IndexNotReady(indexed, total)
+            keyword = self.search_keyword(query, top_k=candidates)
+            semantic = search_semantic(self._connection, query_vector, fingerprint, candidates)
+            return combine_rankings(keyword, semantic, top_k, rank_constant)
 
     def get(self, page_id: str) -> dict[str, object] | None:
         """Return a detached schema-1 record, or None when it is absent."""

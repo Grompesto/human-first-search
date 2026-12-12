@@ -77,11 +77,12 @@ token counts agreed; source SHA-256 stayed
 `240dd2cfb46be2ea6746c703624b0caddbdbe7c6c5748febe646edee7a2c81fa`.
 This exposed and fixed overlapping offsets caused by Hangul normalization.
 
-Ten explicit real-model integration tests ran with `HF_HUB_OFFLINE=1`. They
+Eleven explicit real-model integration tests ran with `HF_HUB_OFFLINE=1`. They
 check shapes/dtypes/norms, query/document prefixes, invalid/oversized inputs,
 split passage encoding, configuration fingerprints, prepared-model reuse and
 transactional persistence/reopen/page lifecycle behavior, persisted semantic page
-retrieval and real indexing CLI reuse after a process restart.
+retrieval, real indexing CLI reuse after a process restart, and hybrid API/CLI
+rank provenance/readiness after a body update.
 A small hand-chosen contrast ranked a database rollback passage above astronomy
 and baking for an undo-transaction query. That is a sanity check, not a corpus
 relevance benchmark or a measured improvement over BM25.
@@ -93,6 +94,6 @@ To reproduce, install the optional dependencies, prepare the model, set
 python -B -m unittest discover -s retrieval/integration -v
 ```
 
-These ten tests are separate from the default CTest suite, which does not
-download models. [Corpus indexing](corpus-indexing.md) is available; next is RRF
-orchestration and relevance evaluation.
+These eleven tests are separate from the default CTest suite, which does not
+download models. [Corpus indexing](corpus-indexing.md) and
+[hybrid orchestration](hybrid-search.md) are available; relevance evaluation remains.
