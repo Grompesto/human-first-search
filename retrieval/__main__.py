@@ -10,6 +10,7 @@ import sys
 from .ingest import import_jsonl
 from .indexing import index_jsonl
 from .e5 import E5Encoder
+from .evaluation import evaluate_database
 from .hybrid import HybridSearch
 from .store import PageStore
 
@@ -44,6 +45,13 @@ def main(argv: list[str] | None = None) -> int:
     hybrid.add_argument("--top-k", type=int, default=10)
     hybrid.add_argument("--candidate-k", type=int, help="Per-method candidate count (default max(50, top_k))")
     hybrid.add_argument("--rank-constant", type=_positive_int, default=60)
+    evaluate = commands.add_parser("evaluate", help="Compare BM25, E5 and hybrid against reviewed grades")
+    evaluate.add_argument("--database", type=Path, required=True)
+    evaluate.add_argument("--model-dir", type=Path, required=True)
+    evaluate.add_argument("--judgments", type=Path, required=True, help="Reviewed evaluation suite JSON")
+    evaluate.add_argument("--top-k", type=_positive_int, default=5)
+    evaluate.add_argument("--candidate-k", type=_positive_int, default=50)
+    evaluate.add_argument("--rank-constant", type=_positive_int, default=60)
     args = parser.parse_args(argv)
 
     try:
@@ -70,6 +78,10 @@ def main(argv: list[str] | None = None) -> int:
                                               file=sys.stderr, flush=True))
                     report = {**asdict(progress), "total_pages": store.count(),
                               "max_records": args.max_records}
+        elif args.command == "evaluate":
+            encoder = E5Encoder(args.model_dir)
+            report = evaluate_database(args.database, args.judgments, encoder, top_k=args.top_k,
+                                       candidate_k=args.candidate_k, rank_constant=args.rank_constant)
         else:
             if not args.database.is_file():
                 raise ValueError(f"Database is not a file: {args.database}")
@@ -89,7 +101,8 @@ def main(argv: list[str] | None = None) -> int:
         print(message, file=sys.stderr)
         return 130
     except (OSError, sqlite3.Error, ValueError, TypeError, RuntimeError) as error:
-        operation = {"import-jsonl": "Import", "index-jsonl": "Index"}.get(args.command, "Search")
+        operation = {"import-jsonl": "Import", "index-jsonl": "Index",
+                     "evaluate": "Evaluation"}.get(args.command, "Search")
         print(f"{operation} failed: {error}", file=sys.stderr)
         return 1
 

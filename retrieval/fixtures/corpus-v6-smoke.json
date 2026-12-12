@@ -1,0 +1,487 @@
+{
+  "schema_version": 1,
+  "pool_depth": 5,
+  "corpus_fingerprint": "sha256:2cdb7c6c9ad389ff9241d593030a2456d569b438128ef8de49408a623dbd57a4",
+  "source_sha256": "240dd2cfb46be2ea6746c703624b0caddbdbe7c6c5748febe646edee7a2c81fa",
+  "assessment": {
+    "assessor": "Codex assistant; no independent human review",
+    "date": "2026-12-12",
+    "scope": "Small English technical pooled smoke set; not a representative benchmark.",
+    "pool": "Union of BM25, E5 and hybrid Top-5; hybrid candidate_k=50, rank_constant=60.",
+    "pool_encoder_fingerprint": "sha256:89743d25eceed555925e50a30f4d0fc0113628f792b70b5e053fe2a7ca05e065",
+    "grades": {
+      "0": "No answer; a mere mention or navigation link is insufficient.",
+      "1": "Useful but incomplete or specialized answer to the stated intent.",
+      "2": "Direct answer to the stated intent."
+    },
+    "evidence_chars": "Zero-based half-open character offsets in the archived extracted text.",
+    "limitations": "Queries chosen before inspecting rankings; grades after pooling. No weight tuning. Unjudged corpus pages may also be relevant. GNU home pages contain near-duplicate answers. Python dictionary intends the built-in mapping type; its probe only assesses this pool. Pre-publication review corrected crash/FAQ grade 2 to 1: durability is not atomic recovery."
+  },
+  "queries": [
+    {
+      "id": "sqlite-crash",
+      "query": "How does SQLite keep transactions atomic after a crash?",
+      "role": "ranking",
+      "judgments": [
+        {
+          "page_id": "sha256:f6d60023063c94381c23fcf97b90f0c2031155d1794f1dd9da3ff6f895a5d4bb",
+          "url": "https://www.sqlite.org/transactional.html",
+          "grade": 1,
+          "reason": "States the ACID/crash guarantee but does not explain the commit mechanism.",
+          "evidence_chars": [
+            152,
+            802
+          ]
+        },
+        {
+          "page_id": "sha256:5f1ebda6c6d719f3f6675c2ccae25fc788fc14b027b90c416e52b061eb019efe",
+          "url": "https://www.sqlite.org/testing.html",
+          "grade": 1,
+          "reason": "Describes simulated crash testing and all-or-nothing verification, not the commit algorithm.",
+          "evidence_chars": [
+            9191,
+            9841
+          ]
+        },
+        {
+          "page_id": "sha256:59b411754ab79a9dc2098d5320b19a1fbcdf0b143c6615df5871c1cf6adf426f",
+          "url": "https://www.sqlite.org/appfileformat.html",
+          "grade": 1,
+          "reason": "Explains the all-or-nothing guarantee and transaction grouping, not crash-safe implementation.",
+          "evidence_chars": [
+            12007,
+            12657
+          ]
+        },
+        {
+          "page_id": "sha256:4f753dfe60be82391948ec1dea7a69c7dad640bafca6ae944c0e43b8103c5c3c",
+          "url": "https://www.sqlite.org/faq.html",
+          "grade": 1,
+          "reason": "Explains disk flushing and durability; this is useful context but not atomic crash recovery.",
+          "evidence_chars": [
+            18438,
+            19088
+          ]
+        },
+        {
+          "page_id": "sha256:f8124ebf5d1023e1fc1eb04d1757f06497b138e8cfa6f158dd54df90fcdb544d",
+          "url": "https://www.sqlite.org/pragma.html",
+          "grade": 2,
+          "reason": "Explains rollback journal commit modes and which modes sacrifice crash safety.",
+          "evidence_chars": [
+            39917,
+            40567
+          ]
+        },
+        {
+          "page_id": "sha256:b9b16e416cf60b5c9a87744c2a7f741f5809187269d6fe2dfbec9e9f9ef422a5",
+          "url": "https://www.sqlite.org/shortnames.html",
+          "grade": 1,
+          "reason": "Explains how missing rollback/WAL files break crash recovery in the special 8+3 filename case.",
+          "evidence_chars": [
+            4247,
+            4611
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sqlite-foreign-keys",
+      "query": "How do I enable foreign key constraints in SQLite?",
+      "role": "ranking",
+      "judgments": [
+        {
+          "page_id": "sha256:321f3b718e6b2df0fa1ea9bdd4d16a9088801178767a262b5086da28f8551c1b",
+          "url": "https://www.sqlite.org/foreignkeys.html",
+          "grade": 2,
+          "reason": "Shows PRAGMA foreign_keys=ON, per-connection activation and transaction limitations.",
+          "evidence_chars": [
+            10817,
+            11467
+          ]
+        },
+        {
+          "page_id": "sha256:f8124ebf5d1023e1fc1eb04d1757f06497b138e8cfa6f158dd54df90fcdb544d",
+          "url": "https://www.sqlite.org/pragma.html",
+          "grade": 2,
+          "reason": "Defines setting foreign_keys to a boolean and when enforcement can be changed.",
+          "evidence_chars": [
+            29823,
+            30473
+          ]
+        },
+        {
+          "page_id": "sha256:4f753dfe60be82391948ec1dea7a69c7dad640bafca6ae944c0e43b8103c5c3c",
+          "url": "https://www.sqlite.org/faq.html",
+          "grade": 2,
+          "reason": "Gives PRAGMA foreign_keys=ON and the compile-time alternative.",
+          "evidence_chars": [
+            21950,
+            22600
+          ]
+        },
+        {
+          "page_id": "sha256:9f037860d22e18a39ed2415f63beb86fbe90fb5ae4b872329bfdd18cc86647bb",
+          "url": "https://www.sqlite.org/keyword_index.html",
+          "grade": 0,
+          "reason": "An index of terms and links; no activation procedure."
+        },
+        {
+          "page_id": "sha256:50501b7c0b17d87e0e9e78c9ba0589140aabc1de0ecf8619abc13710562979c5",
+          "url": "https://www.sqlite.org/quirks.html",
+          "grade": 2,
+          "reason": "Explains enforcement is off by default and gives runtime/compile-time activation.",
+          "evidence_chars": [
+            7236,
+            7886
+          ]
+        },
+        {
+          "page_id": "sha256:4c2b4bfbc906d2a77f431c74f106be5295246ea9fd816a8e300798dee41e6277",
+          "url": "https://www.sqlite.org/vtab.html",
+          "grade": 0,
+          "reason": "Virtual table implementation; no foreign-key activation guidance."
+        }
+      ]
+    },
+    {
+      "id": "sqlite-json",
+      "query": "SQLite JSON functions json_extract",
+      "role": "ranking",
+      "judgments": [
+        {
+          "page_id": "sha256:dae4ce6c4c8c090811d2e1033a2fbbbe80b760eded3479d7c90600a8c3549a5c",
+          "url": "https://www.sqlite.org/json1.html",
+          "grade": 2,
+          "reason": "Defines json_extract argument/return semantics and gives path-based SQL examples.",
+          "evidence_chars": [
+            22240,
+            22890
+          ]
+        },
+        {
+          "page_id": "sha256:9f037860d22e18a39ed2415f63beb86fbe90fb5ae4b872329bfdd18cc86647bb",
+          "url": "https://www.sqlite.org/keyword_index.html",
+          "grade": 0,
+          "reason": "Function-name index without usage or semantics."
+        },
+        {
+          "page_id": "sha256:a81e14ff4a78145bc7d1eb2e625a75e6d5a6ea052305ec2087ed79747ab08bdb",
+          "url": "https://www.sqlite.org/sitemap.html",
+          "grade": 0,
+          "reason": "Site map linking the JSON article, not explaining its functions."
+        },
+        {
+          "page_id": "sha256:a1a83d0900e35d2235fec2e53e58a6e274d5b5c9bcfd6ebae5f693de521b9eb0",
+          "url": "https://www.sqlite.org/index.html",
+          "grade": 0,
+          "reason": "General SQLite landing page with navigation links."
+        },
+        {
+          "page_id": "sha256:b9043b14eb93e5ce72339e72887293b4bbb3854b7eb4057f878b8a71d7e15fa0",
+          "url": "https://www.sqlite.org/features.html",
+          "grade": 0,
+          "reason": "Lists JSON as a feature but does not explain json_extract."
+        },
+        {
+          "page_id": "sha256:941f3d941a901805a3f4d09db90c9082a721d3c0b62678a62fdca25bd2b2c60f",
+          "url": "https://www.sqlite.org/news.html",
+          "grade": 0,
+          "reason": "Release news, without json_extract usage or semantics."
+        },
+        {
+          "page_id": "sha256:3b1c1cc8db2a3595e30b843d1fdebe0741cd08d1d102a49b8cb769407715e768",
+          "url": "https://www.sqlite.org/download.html",
+          "grade": 0,
+          "reason": "Download artifacts, not JSON function documentation."
+        }
+      ]
+    },
+    {
+      "id": "kernel-bug",
+      "query": "How should I report a bug in the Linux kernel?",
+      "role": "ranking",
+      "judgments": [
+        {
+          "page_id": "sha256:1e037fb96f5a78ca1f401ab88ed3b8b750abc6107de97c04517d8d2ca8312542",
+          "url": "https://www.kernel.org/doc/html/latest/process/handling-regressions.html",
+          "grade": 1,
+          "reason": "Gives useful regression-report forwarding/tracking rules for developers, a narrower workflow.",
+          "evidence_chars": [
+            387,
+            1037
+          ]
+        },
+        {
+          "page_id": "sha256:346246062aaea2f952f765f3bbf3a5c7ff2d7ad5ea2801abb158bd4f7cc197b7",
+          "url": "https://www.kernel.org/doc/html/latest/process/security-bugs.html",
+          "grade": 1,
+          "reason": "Specifies evidence and version requirements for security reports, a specialized bug category.",
+          "evidence_chars": [
+            255,
+            905
+          ]
+        },
+        {
+          "page_id": "sha256:4e3b4ba5134af10ed336f360db322700df5598f1b5d286c5aedf967ac3a6118e",
+          "url": "https://www.kernel.org/doc/html/latest/process/submitting-patches.html",
+          "grade": 0,
+          "reason": "Patch submission instructions, not a bug-reporting procedure."
+        },
+        {
+          "page_id": "sha256:e68eb9bd8a50d3749efd66c9e7e906b784a53037bafe6cbb5e72b69ca4c65378",
+          "url": "https://www.kernel.org/doc/html/latest/admin-guide/reporting-issues.html",
+          "grade": 2,
+          "reason": "General reporting workflow: reproduce on current kernels, find maintainers and include diagnostics.",
+          "evidence_chars": [
+            69,
+            719
+          ]
+        },
+        {
+          "page_id": "sha256:f566577427598f4e59cc7739e5b9d1043dd150c5f97c30f79f048acc4b8eca23",
+          "url": "https://www.kernel.org/doc/html/latest/process/coding-assistants.html",
+          "grade": 1,
+          "reason": "Gives reproduction, verification and maintainer-routing advice for AI-assisted bug discoveries.",
+          "evidence_chars": [
+            1793,
+            2443
+          ]
+        },
+        {
+          "page_id": "sha256:225f6951a8ad4a0bfd0d8fe12578ffc95e6416fd57bbc4979047c31fed49675b",
+          "url": "https://www.kernel.org/doc/html/latest/process/howto.html",
+          "grade": 1,
+          "reason": "Explains subsystem mailing lists and searching archives; detailed reporting is delegated elsewhere.",
+          "evidence_chars": [
+            16327,
+            16977
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gnu-pronunciation",
+      "query": "How is the name GNU pronounced?",
+      "role": "ranking",
+      "judgments": [
+        {
+          "page_id": "sha256:6f5fec61c2eef3755f9300c35e25741a19ddd0ee71ee5cc61fbb590229d63c8f",
+          "url": "https://www.gnu.org/gnu/pronunciation.html",
+          "grade": 2,
+          "reason": "Direct pronunciation explanation: one syllable, hard g and a rhyme analogy.",
+          "evidence_chars": [
+            21,
+            671
+          ]
+        },
+        {
+          "page_id": "sha256:2733ac919287249ecc57b4e806095ecb5c57da6449f9924cc979c7a8a63e6e84",
+          "url": "https://www.gnu.org/gnu/about-gnu.html",
+          "grade": 2,
+          "reason": "Directly states one syllable with a hard g.",
+          "evidence_chars": [
+            2430,
+            2489
+          ]
+        },
+        {
+          "page_id": "sha256:161e9727876d77aa7fd3dca4d05141c96e5494b0c3e869ddfecc79be9ca42677",
+          "url": "https://www.gnu.org/gnu/gnu-history.html",
+          "grade": 2,
+          "reason": "Directly states one syllable with a hard g.",
+          "evidence_chars": [
+            178,
+            828
+          ]
+        },
+        {
+          "page_id": "sha256:c351b4c037bc579718bffd3fe53f88364b108e781e863d198c8a8601c7a80a75",
+          "url": "https://www.gnu.org/",
+          "grade": 2,
+          "reason": "Direct pronunciation spelling and rhyme analogy.",
+          "evidence_chars": [
+            2722,
+            3372
+          ]
+        },
+        {
+          "page_id": "sha256:0dac238e32462dc60754e2ab9655de0d1223ff721da9d565a838b5203b5fda02",
+          "url": "https://www.gnu.org/home.en.html?distro=parabola",
+          "grade": 2,
+          "reason": "Direct pronunciation spelling and rhyme analogy in a near-duplicate home page.",
+          "evidence_chars": [
+            2773,
+            3423
+          ]
+        },
+        {
+          "page_id": "sha256:0c41f5cf65da75e36da5bcb3c6956637f82b3c2890122832d5b06752c90d4b58",
+          "url": "https://www.gnu.org/gnu/why-gnu-linux.html",
+          "grade": 0,
+          "reason": "Argues for the GNU/Linux name; no standalone GNU pronunciation explanation."
+        },
+        {
+          "page_id": "sha256:c74c98378b838a618082362b47dd1fa37a41ccba680fc0e09631b901f50b2732",
+          "url": "https://www.gnu.org/gnu/gnu-linux-faq.html",
+          "grade": 0,
+          "reason": "Explains speaking the slash in GNU/Linux, not how the word GNU sounds."
+        },
+        {
+          "page_id": "sha256:f0bb3fb9785a625431092d102e886a5b8a1768b0ef3f2ee96bea98e29abcb248",
+          "url": "https://www.gnu.org/gnu/gnu.html",
+          "grade": 0,
+          "reason": "Article directory without pronunciation instructions."
+        }
+      ]
+    },
+    {
+      "id": "sqlite-extension",
+      "query": "How can I load an extension into SQLite at runtime?",
+      "role": "ranking",
+      "judgments": [
+        {
+          "page_id": "sha256:ba0d705f05573b51dd11a645fecd75dfa4d1af202b0f788f41557d10f961ce0e",
+          "url": "https://www.sqlite.org/loadext.html",
+          "grade": 2,
+          "reason": "Provides C/SQL extension-loading APIs, required enabling and shell .load examples.",
+          "evidence_chars": [
+            963,
+            1613
+          ]
+        },
+        {
+          "page_id": "sha256:f467154a2c43cb62ef1b9102aa6f6b259dcd4453109e4b0d3c3fff226bda7ee9",
+          "url": "https://www.sqlite.org/lang_corefunc.html",
+          "grade": 2,
+          "reason": "Defines load_extension arguments and the enabling prerequisite.",
+          "evidence_chars": [
+            11138,
+            11788
+          ]
+        },
+        {
+          "page_id": "sha256:1756aa701f31b3e12bb8ff50f7b033da61964585dde65092d23d252ddc4ef319",
+          "url": "https://www.sqlite.org/howtocompile.html",
+          "grade": 1,
+          "reason": "Explains build/link prerequisites for dynamic loading, without runtime call instructions.",
+          "evidence_chars": [
+            4592,
+            5242
+          ]
+        },
+        {
+          "page_id": "sha256:77bdb23d2765ac0a95fb16903df2a18ffd12f37813dde389109549a61696218d",
+          "url": "https://www.sqlite.org/cli.html",
+          "grade": 2,
+          "reason": "Shows runtime .load syntax, filenames and optional entry points.",
+          "evidence_chars": [
+            38727,
+            39377
+          ]
+        },
+        {
+          "page_id": "sha256:bace3cae56857319d9cf3fdf1284928c15d3507ba34e9e28433e9c8ce3e16fb5",
+          "url": "https://www.sqlite.org/tclsqlite.html",
+          "grade": 2,
+          "reason": "Explains enabling the Tcl connection then using SQL load_extension.",
+          "evidence_chars": [
+            19848,
+            20498
+          ]
+        },
+        {
+          "page_id": "sha256:75eb9be38d66cd8f336951529503476da31c1a0de79d10f658219e5d20401037",
+          "url": "https://www.sqlite.org/docs.html",
+          "grade": 0,
+          "reason": "Documentation directory only summarizes/links the extension article."
+        },
+        {
+          "page_id": "sha256:1d7e5059bcae47f2fc7a7b5b71e8cac7ec630bc5bbfc3dfb5c2e0631cce3df8a",
+          "url": "https://www.sqlite.org/amalgamation.html",
+          "grade": 0,
+          "reason": "Embedding/compiling the amalgamation, not runtime extension loading."
+        }
+      ]
+    },
+    {
+      "id": "python-dictionary",
+      "query": "python dictionary",
+      "role": "coverage_probe",
+      "judgments": [
+        {
+          "page_id": "sha256:ada966e790bc6b1459814d7bcf5fee44330ef9c60703033163fd4a154a0b55b2",
+          "url": "https://www.gnu.org/help/priority-projects.html",
+          "grade": 0,
+          "reason": "Spell-checker gender dictionaries, not Python dict objects."
+        },
+        {
+          "page_id": "sha256:e2e88b687dad45d0d4aebe1c0baba661b334e41c81bad3e864c2f4cf318cc7d6",
+          "url": "https://www.rfc-editor.org/authors/rfc-style-guide/",
+          "grade": 0,
+          "reason": "Language/style dictionaries for RFC authors, not Python dict objects."
+        },
+        {
+          "page_id": "sha256:3265c9c741c56743c244605fd25ba773dc74629b54a21f507fd602bb1235a9da",
+          "url": "https://www.gnu.org/fun/humor.html",
+          "grade": 0,
+          "reason": "Humor and word-play directory, not Python dict objects."
+        },
+        {
+          "page_id": "sha256:98a1aec20fafb240ca6bd1609ec7d8eea94a72c082aa5b0dffe27a3d20fe5b5c",
+          "url": "https://www.gnu.org/software/software.html",
+          "grade": 0,
+          "reason": "GNU project catalog; a project name dictionary is not a Python dict tutorial."
+        },
+        {
+          "page_id": "sha256:a0969bcbc74292a756ae47dd181f2f7a9f853ae543f224fe7cb1570c2d5eef95",
+          "url": "https://www.sqlite.org/spellfix1.html",
+          "grade": 0,
+          "reason": "SQLite spelling and phonetic matching, not Python dict objects."
+        },
+        {
+          "page_id": "sha256:ad84fc3ace0e4d1dc825d114fba35ec55a147e7019f262045264e5546d3b4f4f",
+          "url": "https://www.python.org/success-stories/",
+          "grade": 0,
+          "reason": "Python success-story directory without dictionary operations."
+        },
+        {
+          "page_id": "sha256:4950bc8d0acd1f83785f32a3802a3e47d153920104e645e9dfe2e12f6407c67d",
+          "url": "https://www.python.org/about/help/",
+          "grade": 0,
+          "reason": "General Python help links without dictionary operations."
+        },
+        {
+          "page_id": "sha256:a8ff329692e7c07746d1b222cc95d254f581f3b10c230c2a70981a704d3f938a",
+          "url": "https://www.python.org/success-stories/category/business/",
+          "grade": 0,
+          "reason": "Python business success stories without dictionary operations."
+        },
+        {
+          "page_id": "sha256:872fc6318ff72715b764d6ba1e8f18396feefb84f90232ecb4c5c217914f689b",
+          "url": "https://www.python.org/about/apps/",
+          "grade": 0,
+          "reason": "Python application areas without dictionary operations."
+        },
+        {
+          "page_id": "sha256:0587d6a447147a35d1fbcb9bc08a14120bc84da951bbf47126e2c8c71a93721f",
+          "url": "https://www.python.org/shell/",
+          "grade": 0,
+          "reason": "Python landing page without dictionary operations."
+        },
+        {
+          "page_id": "sha256:ebb726bca3bf838cdd7af9345a6331e6245ad7eb7e300c6b50b7625223889ed2",
+          "url": "https://www.python.org/community/lists/",
+          "grade": 0,
+          "reason": "Mailing-list information without dictionary operations."
+        },
+        {
+          "page_id": "sha256:8f29c10c05ac47072901f66b82a081d66ac7960eea820e49a918a50b7d606d4e",
+          "url": "https://www.python.org/doc/",
+          "grade": 0,
+          "reason": "Documentation directory without dictionary operations."
+        }
+      ]
+    }
+  ]
+}

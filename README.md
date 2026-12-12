@@ -20,8 +20,9 @@ The semantic component provides token-aware source-preserving
 storage and exact cosine page search are [available](docs/vector-storage.md).
 [Corpus indexing](docs/corpus-indexing.md) is resumable and reuses unchanged
 embeddings. [Hybrid search](docs/hybrid-search.md) combines BM25 and E5 through
-RRF and exposes a query-to-Top-K API and CLI. Relevance evaluation and backend
-integration remain.
+RRF and exposes a query-to-Top-K API and CLI. A small
+[reviewed relevance evaluation](docs/retrieval-evaluation.md) now compares all
+three methods; broader quality assessment and backend integration remain.
 
 The [full retrieval acceptance](docs/retrieval-acceptance-2026-12-12.md) records
 the local 500-page/3849-vector index, replay without recomputing embeddings,

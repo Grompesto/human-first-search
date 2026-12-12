@@ -43,7 +43,8 @@ ranks and a default constant of 60; see the
 [RRF reference](https://www.elastic.co/docs/reference/elasticsearch/rest-apis/reciprocal-rank-fusion).
 The candidate window defaults to `max(50, top_k)` per method. Override it with
 `candidate_k` / `--candidate-k`, or `rank_constant` / `--rank-constant`. These
-defaults need evaluation on labeled queries; they are not claimed optimal.
+defaults have a [small pooled baseline](retrieval-evaluation.md); they are not
+claimed optimal.
 
 K must be a nonnegative integer at most 1000; candidate count must be between
 `max(1, K)` and 1000. No result padding occurs. Empty/whitespace queries and K=0
@@ -76,7 +77,8 @@ The real-model suite additionally exercises the Python hybrid API and CLI over
 actual persisted E5 vectors, including readiness after an update.
 
 The [full-corpus functional check](retrieval-acceptance-2026-12-12.md) passed for
-500 pages/3849 real vectors, including agreement between CLI and API. Labeled
-relevance metrics and backend integration remain acceptance tasks; functional
-success does not prove that hybrid ranking improves every query or that missing
-corpus content can be found.
+500 pages/3849 real vectors, including agreement between CLI and API. The
+[pooled relevance evaluation](retrieval-evaluation.md) adds six ranking queries
+and a separate coverage probe: hybrid improves some rankings and loses relevant
+Top-5 pages on another query. Independent review, broader relevance assessment
+and backend integration remain acceptance tasks.

@@ -12,8 +12,9 @@ embedding model support and a later FastAPI adapter.
 type, transactional SQLite page storage, JSONL import, BM25 keyword search and
 offline tests. The optional [E5 CPU encoder](e5-encoder.md) now computes embeddings;
 [transactional vector storage](vector-storage.md) is available. The
-[hybrid query-to-Top-K API/CLI](hybrid-search.md) is implemented; labeled relevance
-evaluation and HTTP backend integration remain.
+[hybrid query-to-Top-K API/CLI](hybrid-search.md) and a
+[small pooled relevance evaluation](retrieval-evaluation.md) are implemented;
+broader quality assessment and HTTP backend integration remain.
 
 Token-aware source-preserving chunking is also implemented. See the
 [E5 model choice, chunk contract and validation limits](semantic-chunking.md).
@@ -36,8 +37,10 @@ does not modify that backend or assume the reverted search service is active.
 [Sentence Transformers](https://www.sbert.net/examples/sentence_transformer/applications/semantic-search/README.html)
 documents asymmetric query-to-passage search and the `encode_query` /
 `encode_document` interfaces. E5-small-v2 is the chosen English baseline at a
-pinned revision, with verified local weights and a working CPU adapter. Full-corpus
-embedding cost and retrieval relevance remain to be measured.
+pinned revision, with verified local weights and a working CPU adapter. Local
+[500-page indexing cost](retrieval-acceptance-2026-12-12.md) and
+[pooled relevance metrics](retrieval-evaluation.md) are recorded; they do not
+establish performance or relevance for other corpora.
 
 The component flow is:
 
@@ -225,7 +228,7 @@ The command returns `{"mode": "keyword", "results": [...]}`. Each result contain
 `page_id`, `url`, `title`, `excerpt` and `score`. The Python API is
 `store.search_keyword(query, top_k=10)`, returning immutable `KeywordPage` objects
 in best-first order. Pass their IDs to RRF when the semantic retriever is ready.
-This command is keyword search only; it does not claim semantic or hybrid search.
+This command runs keyword search; the separate `search` command runs hybrid search.
 
 Query behavior:
 
@@ -305,6 +308,7 @@ check passed. The CLI returned three distinct, score-ordered results for each of
 `python dictionary`, `sqlite transaction` and `postgresql index`; the source hash
 above stayed unchanged. These are functional checks, not a relevance benchmark.
 In particular, `python dictionary` placed unrelated GNU/RFC pages first. This
-baseline has no measured Recall/MRR/nDCG, and the sample exposes a real quality
-gap to investigate with corpus coverage and query labels before tuning or claiming
-that semantic fusion improves it.
+initial baseline was functional only. The later
+[reviewed pooled evaluation](retrieval-evaluation.md) measures Recall/MRR/nDCG
+and keeps `python dictionary` as a separate coverage probe. Missing relevant
+content in the observed results remains a limitation.
