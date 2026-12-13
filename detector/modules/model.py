@@ -274,3 +274,54 @@ def predict(detector, text):
         "human_score": probabilities[0].item(),
         "ai_score": probabilities[1].item(),
     }
+
+@torch.inference_mode()
+def predict_batch(detector, texts: list[str]):
+    if not texts or any(
+        not isinstance(t, str) or not t.strip()
+        for t in texts
+    ):
+        raise ValueError("Expected non-empty texts")
+
+    device = next(detector.parameters()).device
+    feature_columns = detector.feature_columns
+
+    encoding = detector.tokenizer(
+        texts,
+        padding=True,
+        truncation=True,
+        max_length=detector.max_token_length,
+        return_tensors="pt",
+    ).to(device)
+
+    linguistic_features = None
+
+    if feature_columns is not None:
+        features = extract_linguistic_features(
+            texts,
+            feature_columns
+        )
+
+        features, _ = normalize(
+            features,
+            features=feature_columns,
+            preprocessor=detector.preprocessor,
+        )
+
+        linguistic_features = torch.tensor(
+            features[feature_columns].to_numpy(),
+            dtype=torch.float32,
+            device=device,
+        )
+
+    logits = detector(encoding, linguistic_features)
+    probabilities = logits.softmax(dim=1).cpu()
+
+    return [
+        {
+            "label": p.argmax().item(),
+            "human_score": p[0].item(),
+            "ai_score": p[1].item(),
+        }
+        for p in probabilities
+    ]
