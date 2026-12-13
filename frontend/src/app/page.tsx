@@ -5,11 +5,11 @@ import SearchHeading from "@/features/search/components/SearchHeading";
 import SearchResults from "@/features/search/components/SearchResults";
 import SearchSettings, { type SortOption, type SourceFilter } from "@/features/search/components/SearchSettings";
 import SearchCategoryTabs, { type SearchCategory } from "@/features/search/components/SearchCategoryTabs";
-import SearchRoots from "@/features/search/components/SearchRoots";
 import GardenBasket from "@/features/search/components/GardenBasket";
 import type { SearchResult } from "@/features/search/types/search";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useState, useMemo } from 'react';
+import RootBackground from "@/features/search/components/RootBackground";
+import { useState, useMemo, useRef } from 'react'
 
 const ITEMS_PER_PAGE = 20;
 
@@ -28,6 +28,7 @@ export default function Home() {
   const [savedResults, setSavedResults] = useState<SearchResult[]>([]);
 
   const hasSearched = status !== "idle";
+  const headingRef = useRef<HTMLDivElement>(null);
 
   const savedIds = useMemo(
     () => new Set(savedResults.map((item) => item.id)),
@@ -155,38 +156,57 @@ export default function Home() {
 
   return (
     <main
-      className={`min-h-screen bg-background px-4 md:px-10 transition-all duration-500 ease-in-out ${
+    className={`relative isolate min-h-screen bg-background px-4 md:px-10 transition-all duration-500 ease-in-out ${
+      hasSearched
+        ? "py-5 flex flex-col justify-start"
+        : "py-16 flex flex-col justify-center items-center"
+    }`}
+  >
+    <RootBackground hasSearched={hasSearched} titleRef={headingRef} />
+    <div
+      className={`relative z-10 w-full transition-all duration-500 ${
         hasSearched
-          ? "py-5 flex flex-col justify-start"
-          : "py-16 flex flex-col justify-center items-center"
+          ? "flex flex-col gap-6"
+          : "max-w-2xl flex flex-col gap-6 mx-auto items-center"
       }`}
     >
-      <div
-        className={`w-full transition-all duration-500 ${
-          hasSearched ? "flex flex-col gap-4" : "max-w-2xl flex flex-col gap-6 mx-auto items-center"
-        }`}
-      >
-        <div
-          className={`w-full transition-all duration-500 ${
-            hasSearched
-              ? "grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
-              : "flex flex-col gap-6 items-center"
-          }`}
-        >
-          <div
-            className={`flex flex-col gap-2.5 w-full ${
-              hasSearched ? "lg:col-span-5 items-start pt-1" : "items-center"
-            }`}
-          >
-            <SearchHeading
-              title="Garden Search"
-              subtitle="Discover the natural web."
-              compact={hasSearched}
-              onClick={hasSearched ? handleResetSearch : undefined}
-            />
-            <SearchForm onSearch={handleSearch} />
-            <SearchRoots searchCount={searchCount} />
-            {hasSearched && (
+      {hasSearched ? (
+        <>
+          {/* TOP SECTION */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+            {/* LEFT COLUMN: SEARCH + FILTERS */}
+            <div className="lg:col-span-7 flex flex-col gap-3 w-full">
+              <div ref={headingRef} className="w-fit">
+                <SearchHeading
+                  title="Garden Search"
+                  subtitle="Discover the natural web."
+                  compact
+                  onClick={handleResetSearch}
+                />
+              </div>
+
+              <SearchForm onSearch={handleSearch} />
+
+              <SearchSettings
+                              strictness={aiStrictness}
+                              onStrictnessChange={setAiStrictness}
+                              sortBy={sortBy}
+                              onSortByChange={(sort) => {
+                                setSortBy(sort);
+                                setCurrentPage(1);
+                              }}
+                              sourceFilter={sourceFilter}
+                              onSourceFilterChange={(src) => {
+                                setSourceFilter(src);
+                                setCurrentPage(1);
+                              }}
+                              isCollapsed={isFiltersCollapsed}
+                              onToggleCollapse={() =>
+                                setIsFiltersCollapsed((prev) => !prev)
+                              }
+                            />
+              
               <SearchCategoryTabs
                 activeCategory={activeCategory}
                 onCategoryChange={(cat: SearchCategory) => {
@@ -194,31 +214,27 @@ export default function Home() {
                   setCurrentPage(1);
                 }}
               />
-            )}
+
+              
+            </div>
+
+            {/* RIGHT COLUMN: GARDEN BASKET */}
+            <div className="lg:col-span-5 w-full">
+              <GardenBasket
+                savedResults={savedResults}
+                onRemove={handleRemoveSaved}
+                onClear={handleClearSaved}
+              />
+            </div>
           </div>
 
-          <div className={hasSearched ? "lg:col-span-7 w-full" : "w-full"}>
-            <SearchSettings
-              strictness={aiStrictness}
-              onStrictnessChange={setAiStrictness}
-              sortBy={sortBy}
-              onSortByChange={(sort) => {
-                setSortBy(sort);
-                setCurrentPage(1);
-              }}
-              sourceFilter={sourceFilter}
-              onSourceFilterChange={(src) => {
-                setSourceFilter(src);
-                setCurrentPage(1);
-              }}
-              isCollapsed={isFiltersCollapsed}
-              onToggleCollapse={() => setIsFiltersCollapsed((prev) => !prev)}
-            />
-          </div>
-        </div>
+          {/* DIVIDER */}
+          <div className="border-t border-[#82966A]/20" />
 
-        {hasSearched && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start pt-4 border-t border-[#82966A]/20">
+          {/* BOTTOM SECTION */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+            {/* LEFT COLUMN: SEARCH RESULTS */}
             <div className="lg:col-span-7 flex flex-col gap-6">
               <SearchResults
                 results={paginatedResults}
@@ -244,7 +260,10 @@ export default function Home() {
                   </button>
 
                   <div className="flex items-center gap-1.5">
-                    {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((page) => (
+                    {Array.from(
+                      { length: totalPages },
+                      (_, idx) => idx + 1
+                    ).map((page) => (
                       <button
                         key={page}
                         type="button"
@@ -273,16 +292,41 @@ export default function Home() {
               )}
             </div>
 
-            <div className="lg:col-span-5 sticky top-6">
-              <GardenBasket
-                savedResults={savedResults}
-                onRemove={handleRemoveSaved}
-                onClear={handleClearSaved}
-              />
-            </div>
           </div>
-        )}
-      </div>
-    </main>
-  );
+        </>
+      ) : (
+        /* INITIAL SEARCH SCREEN */
+        <div className="w-full flex flex-col gap-6 items-center">
+          <div ref={headingRef} className="w-fit">
+            <SearchHeading
+              title="Garden Search"
+              subtitle="Discover the natural web."
+            />
+          </div>
+
+          <SearchForm onSearch={handleSearch} />
+
+          <SearchSettings
+            strictness={aiStrictness}
+            onStrictnessChange={setAiStrictness}
+            sortBy={sortBy}
+            onSortByChange={(sort) => {
+              setSortBy(sort);
+              setCurrentPage(1);
+            }}
+            sourceFilter={sourceFilter}
+            onSourceFilterChange={(src) => {
+              setSourceFilter(src);
+              setCurrentPage(1);
+            }}
+            isCollapsed={isFiltersCollapsed}
+            onToggleCollapse={() =>
+              setIsFiltersCollapsed((prev) => !prev)
+            }
+          />
+        </div>
+      )}
+    </div>
+  </main>
+);
 }
