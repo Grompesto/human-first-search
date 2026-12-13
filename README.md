@@ -22,7 +22,9 @@ storage and exact cosine page search are [available](docs/vector-storage.md).
 embeddings. [Hybrid search](docs/hybrid-search.md) combines BM25 and E5 through
 RRF and exposes a query-to-Top-K API and CLI. A small
 [reviewed relevance evaluation](docs/retrieval-evaluation.md) now compares all
-three methods; broader quality assessment and backend integration remain.
+three methods. The optional [FastAPI adapter](docs/retrieval-api.md) now serves
+real search with a model loaded once per process; coordinated team backend/UI
+integration and broader quality assessment remain.
 
 The [full retrieval acceptance](docs/retrieval-acceptance-2026-12-12.md) records
 the local 500-page/3849-vector index, replay without recomputing embeddings,

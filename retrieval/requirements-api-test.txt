@@ -1,0 +1,3 @@
+-r requirements-api.txt
+# Starlette's current in-process TestClient uses HTTPX2.
+httpx2==2.18.1

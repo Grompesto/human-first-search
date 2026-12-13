@@ -6,7 +6,7 @@ The additional assignment covers durable page storage, add/update/delete,
 keyword and semantic search, ranking fusion and a Top-K page result. The crawler
 already produces the [schema 1 JSONL input](indexer-handoff.md). Its C++20 code
 remains the producer; the new `retrieval` package uses Python 3.11+ to simplify
-embedding model support and a later FastAPI adapter.
+embedding model support and the optional FastAPI adapter.
 
 **Implemented:** page-level reciprocal rank fusion (RRF), its immutable result
 type, transactional SQLite page storage, JSONL import, BM25 keyword search and
@@ -14,7 +14,8 @@ offline tests. The optional [E5 CPU encoder](e5-encoder.md) now computes embeddi
 [transactional vector storage](vector-storage.md) is available. The
 [hybrid query-to-Top-K API/CLI](hybrid-search.md) and a
 [small pooled relevance evaluation](retrieval-evaluation.md) are implemented;
-broader quality assessment and HTTP backend integration remain.
+the optional [standalone HTTP adapter](retrieval-api.md) is also implemented.
+Broader quality assessment and coordinated team backend/UI integration remain.
 
 Token-aware source-preserving chunking is also implemented. See the
 [E5 model choice, chunk contract and validation limits](semantic-chunking.md).

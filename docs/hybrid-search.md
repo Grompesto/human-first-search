@@ -3,7 +3,8 @@
 `HybridSearch.search(query, top_k=10)` is the combined retrieval API. It encodes
 the query once, retrieves BM25 and exact semantic candidates, fuses their ranks
 with RRF and returns distinct hydrated pages. No AI-authorship classifier or
-HTTP endpoint is included in this module.
+HTTP endpoint is included in this primitive. The separate optional
+[FastAPI adapter](retrieval-api.md) supplies the HTTP boundary and model lifecycle.
 
 ```python
 from retrieval import E5Encoder, HybridSearch, PageStore
@@ -81,4 +82,5 @@ The [full-corpus functional check](retrieval-acceptance-2026-12-12.md) passed fo
 [pooled relevance evaluation](retrieval-evaluation.md) adds six ranking queries
 and a separate coverage probe: hybrid improves some rankings and loses relevant
 Top-5 pages on another query. Independent review, broader relevance assessment
-and backend integration remain acceptance tasks.
+and coordinated team integration remain acceptance tasks; the standalone
+[HTTP adapter](retrieval-api.md) is available for that handoff.
