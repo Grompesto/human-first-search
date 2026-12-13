@@ -20,9 +20,11 @@ Broader quality assessment and coordinated team backend/UI integration remain.
 Token-aware source-preserving chunking is also implemented. See the
 [E5 model choice, chunk contract and validation limits](semantic-chunking.md).
 
-The inspected `team/main` revision was
-`3761240` (2026-12-12): `/api/search` returns example results. This component
-does not modify that backend or assume the reverted search service is active.
+The [team branch checkpoint](team-integration.md) now uses `team/backend`
+`9d4cfa7` and `team/integration` `734a2a7`, inspected on 2026-12-13. Their
+versioned endpoint invokes live crawling; the integration branch also contains
+a separate Qwen semantic module. The standalone adapter supports that endpoint's
+field names, while coordinated provider/schema integration remains to be done.
 
 ## Method choices
 

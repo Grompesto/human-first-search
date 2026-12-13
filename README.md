@@ -24,7 +24,10 @@ RRF and exposes a query-to-Top-K API and CLI. A small
 [reviewed relevance evaluation](docs/retrieval-evaluation.md) now compares all
 three methods. The optional [FastAPI adapter](docs/retrieval-api.md) now serves
 real search with a model loaded once per process; coordinated team backend/UI
-integration and broader quality assessment remain.
+integration and broader quality assessment remain. The
+[current team branch checkpoint](docs/team-integration.md) aligns the adapter
+with `/api/v1/search` and records the remaining nullable AI-score and model-profile
+integration changes, plus a runnable lifecycle example.
 
 The [full retrieval acceptance](docs/retrieval-acceptance-2026-12-12.md) records
 the local 500-page/3849-vector index, replay without recomputing embeddings,
