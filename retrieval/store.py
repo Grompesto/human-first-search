@@ -5,11 +5,12 @@ from contextlib import contextmanager
 import hashlib
 import json
 from os import PathLike
+from pathlib import Path
 import sqlite3
 
 from .keyword import KeywordPage, keyword_expression
 from .hybrid import HybridPage, IndexNotReady, combine_rankings, hybrid_options
-from .schema import initialize_schema
+from .schema import initialize_schema, validate_schema
 from .semantic import SemanticPage, search_semantic
 from .vectors import prepare_embeddings, write_embeddings
 
@@ -45,10 +46,20 @@ class PageStore:
     Each write call commits independently; the context manager only closes the
     connection. Use upsert_many for an all-or-nothing batch. Parent directories
     must already exist. Passing ':memory:' creates a nonpersistent test store.
+    read_only=True requires a current on-disk database and skips schema migrations;
+    SQLite itself rejects all writes. Connections still belong to one thread.
     """
 
-    def __init__(self, path: str | PathLike[str]):
-        self._connection = sqlite3.connect(path, isolation_level=None)
+    def __init__(self, path: str | PathLike[str], *, read_only: bool = False):
+        if type(read_only) is not bool:
+            raise TypeError("read_only must be a boolean")
+        if read_only:
+            if str(path) == ":memory:":
+                raise ValueError("Read-only search requires an existing on-disk database")
+            uri = Path(path).resolve().as_uri() + "?mode=ro"
+            self._connection = sqlite3.connect(uri, uri=True, isolation_level=None)
+        else:
+            self._connection = sqlite3.connect(path, isolation_level=None)
         # Python 3.11 uses isolation_level=None; newer versions also expose this
         # switch. SQL BEGIN/COMMIT/ROLLBACK below own every transaction explicitly.
         if hasattr(self._connection, "autocommit"):
@@ -56,7 +67,11 @@ class PageStore:
         self._connection.row_factory = sqlite3.Row
         try:
             self._connection.execute("PRAGMA foreign_keys = ON")
-            self._initialize()
+            if read_only:
+                with self._transaction(write=False):
+                    validate_schema(self._connection)
+            else:
+                self._initialize()
         except BaseException:
             self.close()
             raise

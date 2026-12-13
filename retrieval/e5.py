@@ -47,6 +47,10 @@ def download_e5(directory: str | Path) -> Path:
     return Path(directory)
 
 
+class EmbeddingInputTooLong(ValueError):
+    """A validated text exceeds the model's actual tokenizer budget."""
+
+
 class E5Encoder:
     """Encode English queries/passages as normalized float32 vectors on CPU.
 
@@ -117,7 +121,7 @@ class E5Encoder:
         # Check the model's actual tokenizer, without truncation, before encode().
         ids = self._model.tokenizer(inputs, truncation=False, padding=False)["input_ids"]
         if any(len(row) > self._manifest["max_tokens"] for row in ids):
-            raise ValueError("E5 input exceeds 512 tokens; split passages or shorten the query")
+            raise EmbeddingInputTooLong("E5 input exceeds 512 tokens; split passages or shorten the query")
         vectors = self._model.encode(inputs, batch_size=batch_size, prompt="",
                                      normalize_embeddings=True, convert_to_numpy=True,
                                      show_progress_bar=False)

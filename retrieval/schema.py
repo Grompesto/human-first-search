@@ -18,6 +18,14 @@ _CREATE_PAGES = """
 """
 
 
+def validate_schema(connection: sqlite3.Connection) -> None:
+    """Require the current retrieval schema without creating or migrating it."""
+    application_id = connection.execute("PRAGMA application_id").fetchone()[0]
+    version = connection.execute("PRAGMA user_version").fetchone()[0]
+    if application_id != _APPLICATION_ID or version != _VERSION:
+        raise ValueError("Read-only search requires the current retrieval schema; prepare the index first")
+
+
 def initialize_schema(connection: sqlite3.Connection) -> None:
     """Called inside the store's write transaction; never commit independently."""
     application_id = connection.execute("PRAGMA application_id").fetchone()[0]
