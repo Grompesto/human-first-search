@@ -53,6 +53,14 @@ class SearchServiceTest(unittest.TestCase):
             PageStore(self.path, read_only=True)
         self.assertEqual(self.path.read_bytes(), before)
 
+    def test_scored_pages_keep_actual_rrf_and_rank_provenance(self):
+        hits = self.service.search_pages("alpha", top_k=1)
+        self.assertEqual(hits[0].page_id, self.page["page_id"])
+        self.assertAlmostEqual(hits[0].score, 2/61)
+        self.assertEqual((hits[0].keyword_rank, hits[0].semantic_rank), (1, 1))
+        self.assertIsNotNone(hits[0].keyword_score)
+        self.assertEqual(hits[0].semantic_score, 1)
+
     def test_read_only_schema_validation_does_not_take_a_write_lock(self):
         with closing(sqlite3.connect(self.path)) as writer:
             writer.execute("BEGIN IMMEDIATE")

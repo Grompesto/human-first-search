@@ -4,7 +4,7 @@ from pathlib import Path
 from threading import Lock
 
 from .e5 import EmbeddingInputTooLong
-from .hybrid import HybridSearch, QueryEncoder, hybrid_options
+from .hybrid import HybridPage, HybridSearch, QueryEncoder, hybrid_options
 from .keyword import keyword_expression
 from .store import PageStore
 
@@ -28,6 +28,15 @@ class SearchService:
         self._lock = Lock()
 
     def search(self, query: str, *, top_k: int = 10, ai_strictness: int = 0) -> dict:
+        hits = self.search_pages(query, top_k=top_k, ai_strictness=ai_strictness)
+        results = [{"id": hit.page_id, "title": hit.title, "url": hit.url,
+                    "excerpt": hit.excerpt, "aiScore": None} for hit in hits]
+        # total describes this returned Top-K, not an exhaustive match count.
+        return {"results": results, "total": len(results)}
+
+    def search_pages(self, query: str, *, top_k: int = 10,
+                     ai_strictness: int = 0) -> list[HybridPage]:
+        """Preserve actual ranking scores for backend adapters and reranking."""
         try:
             expression = keyword_expression(query)
             query.encode("utf-8")  # JSON escapes can otherwise introduce lone surrogates.
@@ -46,10 +55,6 @@ class SearchService:
         # about the encoder/tokenizer's thread safety. SQLite keeps its own rules.
         with self._lock, PageStore(self.database, read_only=True) as store:
             try:
-                hits = HybridSearch(store, self.encoder).search(query, top_k=top_k)
+                return HybridSearch(store, self.encoder).search(query, top_k=top_k)
             except EmbeddingInputTooLong as error:
                 raise InvalidSearchRequest(str(error)) from error
-        results = [{"id": hit.page_id, "title": hit.title, "url": hit.url,
-                    "excerpt": hit.excerpt, "aiScore": None} for hit in hits]
-        # total describes this returned Top-K, not an exhaustive match count.
-        return {"results": results, "total": len(results)}

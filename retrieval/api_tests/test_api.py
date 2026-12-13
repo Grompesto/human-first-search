@@ -41,7 +41,7 @@ class SearchAPITest(unittest.TestCase):
         self.factory = factory
         self.app = create_app(self.path, "unused-model", encoder_factory=factory)
 
-    def test_startup_is_lazy_and_model_is_reused_with_team_response_shape(self):
+    def test_startup_is_lazy_and_model_is_reused_with_legacy_response_shape(self):
         self.assertEqual(self.loads, 0)
         with TestClient(self.app) as client:
             for _ in range(2):
@@ -131,6 +131,74 @@ class SearchAPITest(unittest.TestCase):
     def test_environment_factory_requires_explicit_paths(self):
         with patch.dict(os.environ, {}, clear=True), self.assertRaisesRegex(ValueError, "Set HFS_DATABASE"):
             create_app_from_env()
+
+    def test_v1_uses_limit_and_preserves_real_scores_with_current_frontend_fields(self):
+        with PageStore(self.path) as store:
+            for suffix, vector in (("b", [0.6, 0.8]), ("c", [0, 1])):
+                page = make_page(url=f"https://example.com/{suffix}", text=f"alpha {suffix}")
+                store.upsert_indexed(page, PROFILE, whole(page), [vector])
+        with TestClient(self.app) as client:
+            query = "alpha"
+            response = client.post("/api/v1/search", json={"query": query, "ai_strictness": 0, "limit": 2})
+            self.assertEqual(response.status_code, 200)
+            body = response.json()
+            self.assertEqual(set(body), {"query", "ai_strictness", "total", "results"})
+            self.assertEqual((body["query"], body["ai_strictness"], body["total"]), (query, 0, 2))
+            expected = self.app.state.search_service.search_pages(query, top_k=2)
+            for item, hit in zip(body["results"], expected, strict=True):
+                self.assertEqual(set(item), {"id", "title", "url", "snippet", "ai_score",
+                                             "relevance_score", "final_score"})
+                self.assertEqual(item["id"], hit.page_id)
+                self.assertEqual(item["snippet"], hit.excerpt)
+                self.assertEqual(item["relevance_score"], hit.score)
+                self.assertEqual(item["final_score"], hit.score)
+                self.assertIsNone(item["ai_score"])
+
+    def test_v1_request_defaults_and_invalid_limits_do_not_silently_change_intent(self):
+        with TestClient(self.app) as client:
+            for body in ({"query": "alpha"},  # The team's default strictness is 50, unsupported here.
+                {"query": "alpha", "ai_strictness": 100},
+                {"query": "alpha", "ai_strictness": 0, "limit": 0},
+                {"query": "alpha", "ai_strictness": 0, "limit": 101},
+                {"query": "alpha", "ai_strictness": 0, "limit": "2"},
+                {"query": "alpha", "ai_strictness": 0, "top_k": 2}):
+                with self.subTest(body=body):
+                    self.assertEqual(client.post("/api/v1/search", json=body).status_code, 422)
+            self.assertEqual(self.encoder.calls, 0)
+            response = client.post("/api/v1/search", json={"query": "alpha", "ai_strictness": 0})
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.json()["total"], 1)
+
+    def test_v1_and_legacy_share_readiness_and_empty_corpus_behavior(self):
+        with TestClient(self.app) as client:
+            with PageStore(self.path) as writer:
+                writer.upsert(make_page(text="changed alpha"))
+            payload = {"query": "alpha", "ai_strictness": 0}
+            old = client.post("/api/search", json=payload)
+            new = client.post("/api/v1/search", json=payload)
+            self.assertEqual((old.status_code, new.status_code), (503, 503))
+            self.assertEqual(old.json(), new.json())
+            with PageStore(self.path) as writer:
+                writer.delete(self.page["page_id"])
+            body = client.post("/api/v1/search", json=payload).json()
+            self.assertEqual(body, {**payload, "total": 0, "results": []})
+
+    def test_explicit_cors_origin_allows_frontend_preflight_and_rejects_other_origins(self):
+        app = create_app(self.path, "unused-model", encoder_factory=self.factory,
+                         cors_origins=("http://localhost:3000",))
+        headers = {"Origin": "http://localhost:3000", "Access-Control-Request-Method": "POST",
+                   "Access-Control-Request-Headers": "content-type"}
+        with TestClient(app) as client:
+            response = client.options("/api/v1/search", headers=headers)
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.headers["access-control-allow-origin"], "http://localhost:3000")
+            response = client.post("/api/v1/search", json={"query": "alpha", "ai_strictness": 0},
+                                   headers={"Origin": "http://localhost:3000"})
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.headers["access-control-allow-origin"], "http://localhost:3000")
+            response = client.options("/api/v1/search", headers={**headers, "Origin": "https://unlisted.example"})
+            self.assertEqual(response.status_code, 400)
+            self.assertNotIn("access-control-allow-origin", response.headers)
 
     def test_api_import_does_not_load_model_or_ml_runtimes(self):
         check = subprocess.run([sys.executable, "-B", "-c",
