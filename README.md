@@ -8,6 +8,8 @@ text deduplication. Reliable English detection is required by default. Initial
 real-site pilots cover five hosts; broader corpus quality review remains necessary.
 The `crawler` branch integrates the team's Python backend and frontend with the
 prepared retrieval index. See [running the application](docs/running-application.md).
+The [application CI checks](docs/application-ci.md) cover backend contracts on
+three operating systems and the frontend production build.
 
 The new Python indexing/retrieval component provides RRF ranking fusion and
 transactional SQLite page storage with add/update/delete and JSONL import.

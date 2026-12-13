@@ -55,6 +55,10 @@ compatible index/query adapter before being selected.
 
 ## Validation — 2026-12-13
 
+The [Application workflow](application-ci.md) now defines automated API checks
+across three operating systems and a frontend production build. Real-model and
+browser checks remain separate from that lightweight workflow.
+
 - Debug/Release: 199/199 CTest entries each, including 120 core Python tests.
 - Standalone API/demo: 13 tests; actual team backend: 5 offline SQLite tests.
 - Frontend production build, TypeScript compilation, ESLint and the Unknown/zero
