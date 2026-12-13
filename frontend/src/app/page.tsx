@@ -7,11 +7,13 @@ import SearchSettings, { type SortOption, type SourceFilter } from "@/features/s
 import SearchCategoryTabs, { type SearchCategory } from "@/features/search/components/SearchCategoryTabs";
 import GardenBasket from "@/features/search/components/GardenBasket";
 import type { SearchResult } from "@/features/search/types/search";
+import { compareAIScores } from "@/features/search/utils/aiScore";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import RootBackground from "@/features/search/components/RootBackground";
 import { useState, useMemo, useRef } from 'react'
 
 const ITEMS_PER_PAGE = 20;
+const API_BASE_URL = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://127.0.0.1:8000").replace(/\/+$/, "");
 
 export default function Home() {
   const [aiStrictness, setAiStrictness] = useState<number>(0);
@@ -20,7 +22,6 @@ export default function Home() {
   const [activeCategory, setActiveCategory] = useState<SearchCategory>("all");
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [isFiltersCollapsed, setIsFiltersCollapsed] = useState<boolean>(false);
-  const [searchCount, setSearchCount] = useState<number>(0);
 
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [lastQuery, setLastQuery] = useState("");
@@ -67,7 +68,7 @@ export default function Home() {
     }
 
     if (sortBy === "human_first") {
-      filtered.sort((a, b) => a.ai_score - b.ai_score);
+      filtered.sort((a, b) => compareAIScores(a.ai_score, b.ai_score));
     } else if (sortBy === "keyword_match") {
       filtered.sort((a, b) => b.relevance_score - a.relevance_score);
     }
@@ -121,7 +122,7 @@ export default function Home() {
     setStatus("loading");
 
     try {
-      const response = await fetch("http://127.0.0.1:8000/api/v1/search", {
+      const response = await fetch(`${API_BASE_URL}/api/v1/search`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -140,7 +141,6 @@ export default function Home() {
       const data = await response.json();
 
       setResults(data.results);
-      setSearchCount((prev) => prev + 1);
       setStatus("success");
     } catch (error) {
       console.error("Error during search process:", error);

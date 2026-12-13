@@ -82,5 +82,5 @@ The [full-corpus functional check](retrieval-acceptance-2026-12-12.md) passed fo
 [pooled relevance evaluation](retrieval-evaluation.md) adds six ranking queries
 and a separate coverage probe: hybrid improves some rankings and loses relevant
 Top-5 pages on another query. Independent review, broader relevance assessment
-and coordinated team integration remain acceptance tasks; the standalone
-[HTTP adapter](retrieval-api.md) is available for that handoff.
+remain quality tasks. The [team application](running-application.md) is now wired
+to the same service and has passed a real-browser lifecycle check on a copied index.

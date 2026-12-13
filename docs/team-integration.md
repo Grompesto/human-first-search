@@ -1,5 +1,9 @@
 # Team branch integration checkpoint — 2026-12-13
 
+**Current `crawler` result:** the team application is merged and wired to the E5
+index. See [running the application and browser validation](running-application.md).
+The immutable source snapshots below explain what was integrated and changed.
+
 The primary team repository is
 [Grompesto/human-first-search](https://github.com/Grompesto/human-first-search).
 The fetched branches contain more current application work than the earlier
@@ -14,8 +18,10 @@ The fetched branches contain more current application work than the earlier
 | `crawler` | This branch's history | C++ corpus producer and SQLite/BM25/E5/RRF retrieval |
 
 These are reviewed snapshots, not a claim that remote branches will remain fixed.
-No backend/frontend/integration branch was merged or modified during this checkpoint.
-Ongoing crawler/retrieval commits continue to the existing mirror and team `crawler`.
+Merge commit `084108f` makes the original integration/backend/frontend commits
+ancestors of `crawler`; their source-branch heads remain unchanged. Current
+crawler code was retained in conflicts and generated caches/data were excluded
+from the merge snapshot. Publishing is restricted to team `crawler` only.
 
 ## HTTP contract now supported
 
@@ -24,7 +30,7 @@ uses `POST /api/v1/search`. The [schema](https://github.com/Grompesto/human-firs
 defines query, strictness default 50, and limit default 100 (1–100).
 The frontend explicitly starts strictness at 0 and sends limit 50.
 
-The standalone retrieval adapter now accepts those fields/defaults, applies
+The integrated backend and adapter use those fields, with strictness default 0, and apply
 `limit`, echoes query/strictness and returns the versioned result names:
 
 | Field | Retrieval value |
@@ -37,49 +43,44 @@ The standalone retrieval adapter now accepts those fields/defaults, applies
 | `final_score` | The same RRF score while strictness is 0 |
 
 RRF scores are not probabilities. Unsupported nonzero strictness returns 422,
-including an omitted field taking the team's default 50. Send 0 explicitly for
-the available retrieval-only mode. The earlier `/api/search` contract stays usable.
+including an explicit value 50. The default 0 selects the available retrieval-only
+mode. The earlier standalone `/api/search` contract stays usable.
 The optional API dependency file now matches the inspected backend's FastAPI
 0.165.0/Uvicorn 0.54.0, alongside its Starlette/Pydantic/AnyIO versions.
 
-## Concrete remaining backend/UI changes
+## Source checkpoint and completed backend/UI wiring
 
 The current [backend service](https://github.com/Grompesto/human-first-search/blob/9d4cfa70f96ea12c407fc8d2d046d7c287e5e6db/backend/app/services/search_service.py)
-still invokes live crawling per query. Its crawler supplies fixed AI/relevance
+at the pinned source commit invokes live crawling per query. Its crawler supplies fixed AI/relevance
 values. The endpoint currently does not pass `payload.limit` into that service.
 The Qwen module in `integration` is separate from this endpoint's call path.
 
-For coordinated integration, replace that search provider with a shared
-`retrieval.service.SearchService` created once in backend lifespan. In its async
-endpoint, offload the synchronous call, preserving the actual limit:
+In `crawler`, that provider is now replaced with a shared
+`retrieval.service.SearchService` created once in backend lifespan. The async
+endpoint passes the actual limit to its backend adapter:
 
 ```python
-hits = await run_in_threadpool(
-    request.app.state.corpus_search.search_pages,
-    payload.query,
-    top_k=payload.limit,
-    ai_strictness=payload.ai_strictness,
-)
+results = await service.search(payload.query, payload.ai_strictness, limit=payload.limit)
 ```
 
-Import `run_in_threadpool` from `starlette.concurrency`; inject/request the shared
-service through the backend's chosen dependency/lifespan arrangement. Map each
-`HybridPage` using the table above and retain the adapter's error handling.
+The backend adapter offloads `search_pages` with `run_in_threadpool`, maps each
+`HybridPage` using the table above and shares HTTP error handling with the
+standalone adapter. Requests reuse the lifespan service through a dependency.
 When running a merged checkout from its root, `python -m uvicorn app.main:app
 --app-dir backend` makes both `app` and the root-level `retrieval` package importable.
 
-The backend's `SearchResultItem.ai_score: float` currently rejects null. A check
+The source backend's `SearchResultItem.ai_score: float` rejected null. A check
 against both pinned backend/integration schemas confirmed that this is the only
-validation failure for a representative versioned retrieval response. It needs
-`ai_score: float | None = None`; the frontend result interface likewise needs
-`number | null`. The existing indicator already renders null as Unknown, but
-the `human_first` sort subtracts numeric scores directly: it must explicitly
-handle unknowns instead of treating null as zero. AI filtering/scoring still
-requires its actual implementation and an agreed score scale.
+validation failure for a representative versioned retrieval response. In this
+branch, the backend shares the nullable versioned schema and the frontend uses
+`number | null`. Unknown labels render correctly and unavailable AI controls are
+disabled. The sorting helper explicitly distinguishes unknown from measured zero.
+AI filtering/scoring still requires an implementation and agreed score scale.
 
 The standalone app can be tested by the existing frontend request after setting
 `HFS_CORS_ORIGINS` to its exact development origin; see [run instructions](retrieval-api.md).
-This checkpoint validates HTTP requests/headers, not a merged browser application.
+The merged browser application has now also passed real E5 search and a copied-index
+add/update/reindex/delete scenario; see the linked validation report.
 
 ## Semantic representation boundary
 

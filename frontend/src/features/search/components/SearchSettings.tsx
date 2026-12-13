@@ -119,6 +119,7 @@ export default function SearchSettings({
                                 </div>
 
                                 <Slider
+                                    disabled
                                     value={[strictness ?? 0]}
                                     onValueChange={handleValueChange}
                                     min={0}
@@ -127,6 +128,9 @@ export default function SearchSettings({
                                     aria-label="AI Strictness"
                                     className="w-full py-1"
                                 />
+                                <p className="text-xs text-muted-foreground">
+                                    AI filtering is unavailable. Authorship is shown as Unknown.
+                                </p>
                             </div>
 
                             <div className="md:col-span-6 flex flex-col gap-3 md:border-l md:border-[#82966A]/15 md:pl-5">
@@ -136,13 +140,15 @@ export default function SearchSettings({
                                         {[
                                             { id: "best_match", label: "Best Match" },
                                             { id: "human_first", label: "Human-First" },
-                                            { id: "keyword_match", label: "Keyword Match" },
+                                            { id: "keyword_match", label: "Relevance" },
                                         ].map((opt) => (
                                             <button
                                                 key={opt.id}
                                                 type="button"
+                                                disabled={opt.id === "human_first"}
+                                                title={opt.id === "human_first" ? "AI estimates are unavailable" : undefined}
                                                 onClick={() => onSortByChange(opt.id as SortOption)}
-                                                className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-all ${
+                                                className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-all disabled:opacity-40 ${
                                                     sortBy === opt.id
                                                         ? "bg-primary text-primary-foreground shadow-xs"
                                                         : "bg-background/70 text-foreground border border-[#82966A]/25 hover:bg-[#82966A]/10"

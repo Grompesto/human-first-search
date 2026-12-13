@@ -156,8 +156,7 @@ class SearchAPITest(unittest.TestCase):
 
     def test_v1_request_defaults_and_invalid_limits_do_not_silently_change_intent(self):
         with TestClient(self.app) as client:
-            for body in ({"query": "alpha"},  # The team's default strictness is 50, unsupported here.
-                {"query": "alpha", "ai_strictness": 100},
+            for body in ({"query": "alpha", "ai_strictness": 100},
                 {"query": "alpha", "ai_strictness": 0, "limit": 0},
                 {"query": "alpha", "ai_strictness": 0, "limit": 101},
                 {"query": "alpha", "ai_strictness": 0, "limit": "2"},

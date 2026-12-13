@@ -15,16 +15,17 @@ offline tests. The optional [E5 CPU encoder](e5-encoder.md) now computes embeddi
 [hybrid query-to-Top-K API/CLI](hybrid-search.md) and a
 [small pooled relevance evaluation](retrieval-evaluation.md) are implemented;
 the optional [standalone HTTP adapter](retrieval-api.md) is also implemented.
-Broader quality assessment and coordinated team backend/UI integration remain.
+The team backend/UI is now integrated in `crawler`; broader quality assessment remains.
 
 Token-aware source-preserving chunking is also implemented. See the
 [E5 model choice, chunk contract and validation limits](semantic-chunking.md).
 
 The [team branch checkpoint](team-integration.md) now uses `team/backend`
 `9d4cfa7` and `team/integration` `734a2a7`, inspected on 2026-12-13. Their
-versioned endpoint invokes live crawling; the integration branch also contains
-a separate Qwen semantic module. The standalone adapter supports that endpoint's
-field names, while coordinated provider/schema integration remains to be done.
+source endpoint invokes live crawling; the integration branch also contains
+a separate Qwen semantic module. Our merged branch now connects the actual
+backend/frontend to E5 retrieval, with nullable AI scores and shared error mapping.
+See [application startup and validation](running-application.md).
 
 ## Method choices
 
@@ -113,12 +114,14 @@ for a failed embedding service; the future search engine must report its mode.
    a configuration fingerprint and transactional chunk/vector persistence.
    Body-only embeddings remain valid only for unchanged exact input/config.
 5. **Semantic retrieval done:** exact cosine, maximum chunk score per page and
-   hydrated semantic Top-K. Next: corpus indexing/RRF orchestration. Updates remove
+   hydrated semantic Top-K. Updates remove
    stale chunks/vectors; deletion removes all page representations.
 6. **Indexing/hybrid orchestration done:** resumable [JSONL indexing](corpus-indexing.md),
-   body/profile reuse and a [combined search API/CLI](hybrid-search.md). Next:
-   relevance evaluation comparing keyword, semantic and hybrid results, then an
-   API adapter and end-to-end corpus import/update/delete/search demonstration.
+   body/profile reuse and a [combined search API/CLI](hybrid-search.md).
+7. **Application integration done in crawler:** pooled relevance baseline,
+   shared API adapter, team backend/provider wiring and a real-browser
+   import/update/delete/search check. See [running the application](running-application.md).
+   Broader independently reviewed relevance assessment remains a quality task.
 
 Each step gets its own reviewable commit. Crawler changes take priority only
 when they block ingestion or reveal a correctness defect. English corpus/query

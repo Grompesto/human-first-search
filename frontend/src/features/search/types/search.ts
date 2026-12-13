@@ -9,7 +9,7 @@ export interface SearchResult {
   title: string;
   url: string;
   snippet: string;
-  ai_score: number;
+  ai_score: number | null;
   relevance_score: number;
   final_score: number;
 }

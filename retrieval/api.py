@@ -43,7 +43,7 @@ class V1SearchRequest(BaseModel):
     """The backend/integration branches' request names and defaults."""
     model_config = ConfigDict(extra="forbid")
     query: str = Field(strict=True, min_length=1, max_length=4096)
-    ai_strictness: int = Field(default=50, strict=True, ge=0, le=100)
+    ai_strictness: int = Field(default=0, strict=True, ge=0, le=100)
     limit: int = Field(default=100, strict=True, ge=1, le=100)
 
 
@@ -66,7 +66,7 @@ class V1SearchResponse(BaseModel):
 
 
 @contextmanager
-def _search_errors():
+def search_errors():
     """Keep both HTTP contracts consistent without changing core exceptions."""
     try:
         yield
@@ -83,16 +83,21 @@ def _search_errors():
         raise HTTPException(500, detail={"code": "search_failed"}) from error
 
 
+def load_search_service(database: str | Path, model_dir: str | Path, *, encoder_factory=E5Encoder) -> SearchService:
+    """Shared startup path for standalone and team backend applications."""
+    database, model_dir = Path(database).resolve(), Path(model_dir).resolve()
+    with PageStore(database, read_only=True):
+        pass
+    return SearchService(database, encoder_factory(model_dir))
+
+
 def create_app(database: str | Path, model_dir: str | Path, *, encoder_factory=E5Encoder,
                cors_origins: tuple[str, ...] = ()) -> FastAPI:
     """Load one verified local encoder per application lifespan/process."""
     database, model_dir = Path(database).resolve(), Path(model_dir).resolve()
 
     def load_service():
-        # Fail before expensive model work when the index is missing/unsupported.
-        with PageStore(database, read_only=True):
-            pass
-        return SearchService(database, encoder_factory(model_dir))
+        return load_search_service(database, model_dir, encoder_factory=encoder_factory)
 
     @asynccontextmanager
     async def lifespan(app):
@@ -116,13 +121,13 @@ def create_app(database: str | Path, model_dir: str | Path, *, encoder_factory=E
     def search(request: SearchRequest):
         # FastAPI dispatches sync handlers to workers: CPU inference must not run
         # directly on the event loop, and each service call owns its connection.
-        with _search_errors():
+        with search_errors():
             return app.state.search_service.search(request.query, top_k=request.top_k,
                                                     ai_strictness=request.ai_strictness)
 
     @app.post("/api/v1/search", response_model=V1SearchResponse)
     def search_v1(request: V1SearchRequest):
-        with _search_errors():
+        with search_errors():
             hits = app.state.search_service.search_pages(request.query, top_k=request.limit,
                                                          ai_strictness=request.ai_strictness)
             # With authorship unknown and strictness=0, final ranking equals RRF.

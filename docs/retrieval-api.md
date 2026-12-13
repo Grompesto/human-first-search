@@ -5,6 +5,8 @@ with real hybrid search at `POST /api/v1/search`, matching the current team
 route/field names. The model loads once during each
 application lifespan; importing the module loads neither weights nor ML runtimes.
 It uses the same BM25/E5/RRF settings as [hybrid search](hybrid-search.md).
+The [integrated team application](running-application.md) shares this service,
+startup path, versioned schema and HTTP error mapping.
 
 ## Run locally
 
@@ -33,13 +35,12 @@ database; prepare/migrate it with the indexing tools first.
 
 ## Request and response
 
-The current team `backend` and `integration` branches define `query`,
-`ai_strictness` (default 50) and `limit` (default 100, range 1–100). The versioned
-adapter uses these names/defaults and applies the limit. **Send `ai_strictness: 0`
-explicitly**, as the current frontend does. Unsupported nonzero strictness,
-including the backend's default 50, produces 422. The crawler's stable `page_id`
+The versioned contract defines `query`, `ai_strictness` (default 0 in this branch)
+and `limit` (default 100, range 1–100). The original team snapshot used strictness
+50; the integrated backend and adapter now share a usable default 0. Unsupported
+nonzero strictness produces 422. The crawler's stable `page_id`
 maps to `id`; the response echoes query/strictness and contains results/total.
-See the [pinned branch audit and remaining schema gap](team-integration.md).
+See the [pinned branch audit and integration changes](team-integration.md).
 
 ```json
 {
@@ -53,11 +54,10 @@ See the [pinned branch audit and remaining schema gap](team-integration.md).
 ```
 
 `total` counts returned Top-K pages, rather than all potentially matching pages.
-`ai_score` is null: retrieval relevance does not estimate AI authorship. The team's
-current backend float field and frontend number type need to accept null before
-full integration. `relevance_score` is the actual RRF score, not a probability.
-With strictness 0, `final_score` equals it. The AI slider's unsupported capability
-must be clear when connecting it. Rank provenance remains available through
+`ai_score` is null: retrieval relevance does not estimate AI authorship. The
+integrated backend/frontend accept null and display Unknown. `relevance_score`
+is the actual RRF score, not a probability. With strictness 0, `final_score` equals
+it. Unavailable AI controls are disabled. Rank provenance remains available through
 `SearchService.search_pages` and the lower-level Python hybrid API.
 
 The earlier `/api/search` route remains available with its original
@@ -107,14 +107,12 @@ Multiple server processes each load their own model. Use one worker for the
 measured local baseline. The schema/connection restriction follows
 [Python's SQLite thread ownership](https://docs.python.org/3/library/sqlite3.html#sqlite3.connect).
 
-The team's backend/frontend files are unchanged. During coordinated integration,
-the backend can create one `SearchService` in its lifespan and call `search` from
-a sync handler (or explicitly offload it from an async handler), retaining its
-own schemas, routing and deployment configuration. `search_pages` returns the
-scored `HybridPage` records needed for the current team's result fields. The
-standalone app supplies the versioned contract and explicit CORS configuration;
-the backend's live-crawler replacement and nullable authorship fields still need
-coordinated integration, as detailed in the [branch audit](team-integration.md).
+The team application is now merged into `crawler`. Its backend creates one
+shared service in lifespan, offloads `search_pages` from its async endpoint and
+returns scored `HybridPage` data using the shared nullable wire schema. The
+frontend displays Unknown and disables unsupported AI controls. The original
+source branches retain their commits. See the [branch audit](team-integration.md)
+and [integrated application guide](running-application.md).
 
 ## Validation, 2026-12-13
 

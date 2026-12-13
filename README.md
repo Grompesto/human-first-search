@@ -6,7 +6,8 @@ HTML validation. The CLI prints discovered page URLs and session statistics,
 and can export draft JSONL records with semantic content selection and session
 text deduplication. Reliable English detection is required by default. Initial
 real-site pilots cover five hosts; broader corpus quality review remains necessary.
-Development is independent of the team's Python/API/UI.
+The `crawler` branch integrates the team's Python backend and frontend with the
+prepared retrieval index. See [running the application](docs/running-application.md).
 
 The new Python indexing/retrieval component provides RRF ranking fusion and
 transactional SQLite page storage with add/update/delete and JSONL import.
@@ -23,11 +24,11 @@ embeddings. [Hybrid search](docs/hybrid-search.md) combines BM25 and E5 through
 RRF and exposes a query-to-Top-K API and CLI. A small
 [reviewed relevance evaluation](docs/retrieval-evaluation.md) now compares all
 three methods. The optional [FastAPI adapter](docs/retrieval-api.md) now serves
-real search with a model loaded once per process; coordinated team backend/UI
-integration and broader quality assessment remain. The
+real search with a model loaded once per process. The team backend and interface
+are now connected in this branch; broader quality assessment remains. The
 [current team branch checkpoint](docs/team-integration.md) aligns the adapter
-with `/api/v1/search` and records the remaining nullable AI-score and model-profile
-integration changes, plus a runnable lifecycle example.
+with `/api/v1/search` and records source provenance, model boundaries and a
+runnable lifecycle example.
 
 The [full retrieval acceptance](docs/retrieval-acceptance-2026-12-12.md) records
 the local 500-page/3849-vector index, replay without recomputing embeddings,
