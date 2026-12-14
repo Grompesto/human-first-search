@@ -1,7 +1,6 @@
 import numpy as np
 import pandas as pd
 import torch
-import matplotlib.pyplot as plt
 from sklearn.pipeline import make_pipeline
 from sklearn.impute import SimpleImputer
 from sklearn.preprocessing import StandardScaler
@@ -166,6 +165,8 @@ def _plot_metric_group(axis, metrics_df, column_labels, y_label, chart_kind, x_c
 
 
 def plot_metrics(metrics, x_column):
+    import matplotlib.pyplot as plt
+
     metrics_df, chart_kind = _prepare_metrics_dataframe(metrics)
 
     if chart_kind == "line":

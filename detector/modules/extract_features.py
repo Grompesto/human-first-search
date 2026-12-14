@@ -12,7 +12,10 @@ from pystylometry.lexical import (
 from pystylometry.readability.complex_words import is_complex_word
 from pystylometry.ngrams import compute_character_bigram_entropy
 
-from modules.tools import  cached_syllables, token_depth
+try:
+    from .tools import cached_syllables, token_depth
+except ImportError:
+    from modules.tools import cached_syllables, token_depth
 from collections import Counter
 
 

@@ -1,13 +1,97 @@
 from pathlib import Path
+import json
+import sys
+import types
 
 import joblib
 import torch
-import json
+import torch.nn.functional as F
+from transformers import AutoConfig, AutoTokenizer, AutoModel
 
-from modules.extract_features import extract_linguistic_features
-from transformers import AutoTokenizer, AutoModel
-from modules.tools import normalize
-from peft import LoraConfig, get_peft_model, PeftModel
+try:
+    from .extract_features import extract_linguistic_features
+    from .tools import normalize
+except ImportError:
+    from modules.extract_features import extract_linguistic_features
+    from modules.tools import normalize
+
+try:
+    from peft import LoraConfig, get_peft_model, PeftModel
+except ImportError:
+    LoraConfig = get_peft_model = PeftModel = None
+
+
+def _ensure_xformers_swiglu():
+    """Register a pure-PyTorch SwiGLU fallback when xformers is unavailable."""
+    try:
+        from xformers.ops import SwiGLU  # noqa: F401
+        return
+    except ImportError:
+        pass
+
+    class SwiGLU(torch.nn.Module):
+        def __init__(
+            self,
+            in_features: int,
+            hidden_features: int,
+            out_features: int = None,
+            bias: bool = True,
+            *,
+            _pack_weights: bool = True,
+        ) -> None:
+            super().__init__()
+            out_features = out_features or in_features
+            hidden_features = hidden_features or in_features
+            if _pack_weights:
+                self.w12 = torch.nn.Linear(in_features, 2 * hidden_features, bias=bias)
+            else:
+                self.w12 = None
+                self.w1 = torch.nn.Linear(in_features, hidden_features, bias=bias)
+                self.w2 = torch.nn.Linear(in_features, hidden_features, bias=bias)
+            self.w3 = torch.nn.Linear(hidden_features, out_features, bias=bias)
+            self.hidden_features = hidden_features
+            self.out_features = out_features
+            self.in_features = in_features
+
+        def forward(self, x: torch.Tensor) -> torch.Tensor:
+            if self.w12 is not None:
+                x1, x2 = self.w12(x).chunk(2, dim=-1)
+            else:
+                x1, x2 = self.w1(x), self.w2(x)
+            return self.w3(F.silu(x1) * x2)
+
+    xformers_mod = sys.modules.get("xformers")
+    if xformers_mod is None:
+        xformers_mod = types.ModuleType("xformers")
+        sys.modules["xformers"] = xformers_mod
+
+    ops_mod = getattr(xformers_mod, "ops", None) or sys.modules.get("xformers.ops")
+    if ops_mod is None:
+        ops_mod = types.ModuleType("xformers.ops")
+        sys.modules["xformers.ops"] = ops_mod
+        xformers_mod.ops = ops_mod
+
+    ops_mod.SwiGLU = SwiGLU
+
+
+def _build_backbone(model_path, model_options=None, load_pretrained=True):
+    """Instantiate the transformer backbone from pretrained weights or config."""
+    _ensure_xformers_swiglu()
+    options = dict(model_options or {})
+    if load_pretrained:
+        return AutoModel.from_pretrained(model_path, dtype=torch.float32, **options)
+
+    backbone_config = AutoConfig.from_pretrained(model_path, **options)
+    from_config_kwargs = {}
+    if "trust_remote_code" in options:
+        from_config_kwargs["trust_remote_code"] = options["trust_remote_code"]
+    if "revision" in options:
+        from_config_kwargs["code_revision"] = options["revision"]
+    model = AutoModel.from_config(backbone_config, **from_config_kwargs)
+    for tensor in list(model.parameters()) + list(model.buffers()):
+        if tensor.is_floating_point() and tensor.dtype != torch.float32:
+            tensor.data = tensor.data.to(dtype=torch.float32)
+    return model
 
 
 def define_tokenizer(model_path):
@@ -15,11 +99,12 @@ def define_tokenizer(model_path):
 
 class Detector(torch.nn.Module):
     def __init__(self, model_path, tokenizer, max_token_length, device=None, preprocessor=None, feature_columns=None, results=None,
-                 use_lora=False):
+                 use_lora=False, model_options=None, load_pretrained=True):
         super().__init__()
         # AMP keeps trainable weights in FP32 and casts operations through autocast.
-        self.model = AutoModel.from_pretrained(model_path, dtype=torch.float32)
+        self.model = _build_backbone(model_path, model_options=model_options, load_pretrained=load_pretrained)
         self.model_path = model_path
+        self.model_options = dict(model_options) if model_options else None
         self.tokenizer = tokenizer
         self.preprocessor = preprocessor
         self.results = results
@@ -38,6 +123,8 @@ class Detector(torch.nn.Module):
             self.feature_columns = feature_columns
             self.detection_layer = torch.nn.Linear(self.model.config.hidden_size + len(feature_columns), 2)
         if use_lora:
+            if LoraConfig is None or get_peft_model is None:
+                raise ImportError("peft is required when use_lora=True")
             config_lora = LoraConfig(
                 r=8,
                 lora_alpha=32,
@@ -74,11 +161,12 @@ class Detector(torch.nn.Module):
 
 class HybridDetector(torch.nn.Module):
     def __init__(self, model_path, tokenizer, max_token_length, feature_columns=None, preprocessor=None, device=None,
-                 results=None, use_lora=False):
+                 results=None, use_lora=False, model_options=None, load_pretrained=True):
         super().__init__()
         # AMP keeps trainable weights in FP32 and casts operations through autocast.
-        self.model = AutoModel.from_pretrained(model_path, dtype=torch.float32)
+        self.model = _build_backbone(model_path, model_options=model_options, load_pretrained=load_pretrained)
         self.model_path = model_path
+        self.model_options = dict(model_options) if model_options else None
         self.tokenizer = tokenizer
         self.preprocessor = preprocessor
         self.results = results
@@ -107,6 +195,8 @@ class HybridDetector(torch.nn.Module):
         )
 
         if use_lora:
+            if LoraConfig is None or get_peft_model is None:
+                raise ImportError("peft is required when use_lora=True")
             config_lora = LoraConfig(
                 r=8,
                 lora_alpha=32,
@@ -132,42 +222,7 @@ class HybridDetector(torch.nn.Module):
         return logits
 
 
-def save_model(save_path, detector):
-    save_path = Path(save_path)
-    tokenizer_save_path = save_path / "tokenizer"
-
-    tokenizer_save_path.mkdir(parents=True, exist_ok=True)
-
-    torch.save(detector.state_dict(), save_path / "model.pt")
-
-    config = {"features": detector.feature_columns, "model_path": detector.model_path,
-              "max_token_length": detector.max_token_length,
-              "detector_type": "hybrid" if isinstance(detector, HybridDetector) else "linear",
-              "use_lora": isinstance(detector.model, PeftModel)}
-
-    if config["use_lora"]:
-        lora_config = detector.model.peft_config["default"]
-        lora_config.save_pretrained(save_path / "lora")
-
-    if detector.preprocessor is not None:
-        joblib.dump(detector.preprocessor, save_path / "preprocessor.joblib")
-
-    if detector.results is not None:
-        results_save_path = save_path / "results.json"
-        with open(results_save_path, "w") as f:
-            json.dump(detector.results, f)
-
-    detector.tokenizer.save_pretrained(tokenizer_save_path)
-
-    with open(save_path / "config.json", "w") as f:
-        json.dump(config, f)
-
-    return save_path
-
-def load_model(saved_model_path, model_type):
-
-    if model_type not in ["hybrid", "linear"]:
-        raise IOError("model_type must be either 'hybrid' or 'linear'")
+def load_model(saved_model_path, model_type=None):
 
     saved_model_path = Path(saved_model_path)
 
@@ -176,10 +231,18 @@ def load_model(saved_model_path, model_type):
     with open(saved_model_path / "config.json", "r") as f:
         config = json.load(f)
 
+    model_type = model_type or config.get("detector_type") or config.get("head") or "linear"
+    if model_type not in ["hybrid", "linear"]:
+        raise IOError("model_type must be either 'hybrid' or 'linear'")
+
     features = config["features"]
     model_path = config["model_path"]
     max_token_length = config["max_token_length"]
-    tokenizer = AutoTokenizer.from_pretrained(saved_model_path / "tokenizer")
+    model_options = config.get("model_options") or {}
+    tokenizer = AutoTokenizer.from_pretrained(
+        saved_model_path / "tokenizer",
+        trust_remote_code=model_options.get("trust_remote_code", False),
+    )
     try:
         preprocessor = joblib.load(saved_model_path / "preprocessor.joblib")
     except FileNotFoundError:
@@ -193,16 +256,22 @@ def load_model(saved_model_path, model_type):
         feature_columns=features,
         tokenizer=tokenizer,
         preprocessor=preprocessor,
-        max_token_length=max_token_length)
+        max_token_length=max_token_length,
+        model_options=model_options,
+        load_pretrained=False)
     elif model_type == "linear":
         detector = Detector(
         model_path=model_path,
         feature_columns=features,
         tokenizer=tokenizer,
         preprocessor=preprocessor,
-        max_token_length=max_token_length)
+        max_token_length=max_token_length,
+        model_options=model_options,
+        load_pretrained=False)
 
     if config.get("use_lora", False):
+        if LoraConfig is None or get_peft_model is None:
+            raise ImportError("peft is required to load a LoRA checkpoint")
         lora_config = LoraConfig.from_pretrained(saved_model_path / "lora")
         detector.model = get_peft_model(detector.model, lora_config)
 
@@ -216,64 +285,6 @@ def load_model(saved_model_path, model_type):
     detector.eval()
     return detector
 
-def predict(detector, text):
-
-    feature_columns = detector.feature_columns
-
-    if not isinstance(text, str) or not text.strip():
-        raise ValueError("Text must be a non-empty string.")
-
-    detector.eval()
-    device = next(detector.parameters()).device
-    tokenizer = detector.tokenizer
-    preprocessor = detector.preprocessor
-    max_token_length = detector.max_token_length
-
-    encoding = tokenizer(
-        [text],
-        padding=True,
-        truncation=True,
-        max_length=max_token_length,
-        return_tensors="pt",
-    )
-
-
-    encoding = {
-        name: tensor.to(device)
-        for name, tensor in encoding.items()
-    }
-
-    linguistic_features = None
-
-    if feature_columns is not None:
-
-        if preprocessor is None:
-            raise ValueError("Preprocessor must be specified if features columns specified")
-
-        features = extract_linguistic_features([text], feature_columns)
-
-        features, _ = normalize(
-            features,
-            features=feature_columns,
-            preprocessor=preprocessor,
-        )
-
-        linguistic_features = torch.tensor(
-            features[feature_columns].to_numpy(),
-            dtype=torch.float32,
-            device=device,
-        )
-
-
-    with torch.no_grad():
-        logits = detector(encoding, linguistic_features)
-        probabilities = logits.softmax(dim=1)[0]
-
-    return {
-        "label": probabilities.argmax().item(),
-        "human_score": probabilities[0].item(),
-        "ai_score": probabilities[1].item(),
-    }
 
 @torch.inference_mode()
 def predict_batch(detector, texts: list[str]):
