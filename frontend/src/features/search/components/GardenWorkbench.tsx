@@ -180,7 +180,7 @@ export default function GardenWorkbench() {
           : "py-16 flex flex-col justify-center items-center"
       }`}
     >
-      {!hasSearched && <CustomizeGarden />}
+      <CustomizeGarden />
 
       <RootBackground hasSearched={hasSearched} titleRef={headingRef} />
 

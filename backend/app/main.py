@@ -1,14 +1,7 @@
 import logging
 
-from contextlib import asynccontextmanager
-
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-
-from app.translation.router import (
-    router as translation_router,
-    translation_service,
-)
 
 from app.api.v1.endpoints import search
 
@@ -22,20 +15,10 @@ for noisy in ("httpx", "httpcore", "primp"):
     logging.getLogger(noisy).setLevel(logging.WARNING)
 
 
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    await translation_service.initialize()
-
-    logging.info("Translation cache initialized.")
-
-    yield
-
-
 app = FastAPI(
     title="Human-first Search API",
     version="0.1.0",
     description="Backend prototype with AI-content strictness ranking",
-    lifespan=lifespan,
 )
 
 
@@ -59,14 +42,9 @@ app.add_middleware(
 
 
 app.include_router(
-    translation_router,
-    prefix="/api/v1"
-)
-
-app.include_router(
     search.router,
     prefix="/api/v1",
-    tags=["Search"]
+    tags=["Search"],
 )
 
 
