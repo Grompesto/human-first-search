@@ -172,3 +172,25 @@
     animation: bloomLeaf 0.5s ease-out forwards;
   }
 }
+
+@layer base {
+  html[data-text-size="small"] {
+    font-size: 14px;
+  }
+
+  html[data-text-size="normal"] {
+    font-size: 16px;
+  }
+
+  html[data-text-size="large"] {
+    font-size: 18px;
+  }
+}
+
+html.reduce-motion *,
+html.reduce-motion *::before,
+html.reduce-motion *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}

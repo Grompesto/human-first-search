@@ -1,0 +1,22 @@
+{
+  "title": "Dostosuj swój ogród",
+  "subtitle": "Spersonalizuj swoje doświadczenie",
+  "language": "Język",
+  "appearance": "Wygląd",
+  "accessibility": "Dostępność",
+  "theme": "Motyw",
+  "light": "Jasny",
+  "dark": "Ciemny",
+  "system": "Domyślne ustawienia systemu",
+  "textSize": "Rozmiar tekstu",
+  "small": "Mały",
+  "normal": "Normalny",
+  "large": "Duży",
+  "reduceMotion": "Ogranicz animacje",
+  "saved": "Zapisano!",
+  "searchPreferences": "Preferencje wyszukiwania",
+  "defaultSorting": "Domyślne sortowanie",
+  "bestMatch": "Najlepsze dopasowanie",
+  "humanFirst": "Human-first",
+  "keywordMatch": "Dopasowanie słów kluczowych"
+}

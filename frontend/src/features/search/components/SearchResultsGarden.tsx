@@ -15,14 +15,15 @@ export default function SearchResultsGarden({
     onToggleSave,
 }: SearchResultsGardenProps) {
     return (
-        <div className="flex flex-col gap-5 w-full">
+        <div className="flex flex-col items-center gap-5 w-full">
             {results.map((result) => (
-                <SearchResultCard
-                    key={result.id}
-                    result={result}
-                    isSaved={savedIds.has(result.id)}
-                    onToggleSave={onToggleSave}
-                />
+                <div key={result.id} className="w-full max-w-3xl">
+                    <SearchResultCard
+                        result={result}
+                        isSaved={savedIds.has(result.id)}
+                        onToggleSave={onToggleSave}
+                    />
+                </div>
             ))}
         </div>
     );

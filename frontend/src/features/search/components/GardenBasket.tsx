@@ -2,8 +2,15 @@
 
 import type { SearchResult } from "@/features/search/types/search";
 import { Button } from "@/components/ui/button";
-import { Sprout, Trash2, Copy, Check, ExternalLink } from "lucide-react";
+import {
+    Sprout,
+    Trash2,
+    Copy,
+    Check,
+    ExternalLink,
+} from "lucide-react";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 
 type GardenBasketProps = {
     savedResults: SearchResult[];
@@ -11,14 +18,22 @@ type GardenBasketProps = {
     onClear: () => void;
 };
 
-export default function GardenBasket({ savedResults, onRemove, onClear }: GardenBasketProps) {
+export default function GardenBasket({
+    savedResults,
+    onRemove,
+    onClear,
+}: GardenBasketProps) {
     const [copied, setCopied] = useState(false);
+    const { t } = useTranslation("search");
 
     function handleCopyMarkdown() {
         if (savedResults.length === 0) return;
 
         const markdown = savedResults
-            .map((item, idx) => `${idx + 1}. [${item.title}](${item.url})\n   > ${item.snippet}`)
+            .map(
+                (item, idx) =>
+                    `${idx + 1}. [${item.title}](${item.url})\n   > ${item.snippet}`
+            )
             .join("\n\n");
 
         navigator.clipboard.writeText(markdown);
@@ -27,22 +42,26 @@ export default function GardenBasket({ savedResults, onRemove, onClear }: Garden
     }
 
     return (
-        <aside className="
-            bg-card/95 backdrop-blur-sm
-            border border-[#82966A]/30
-            rounded-3xl
-            p-6
-            shadow-sm shadow-[#82966A]/10
-            flex flex-col gap-4
-            sticky top-6
-            transition-all duration-300
-        ">
+        <aside
+            className="
+                bg-card/95 backdrop-blur-sm
+                border border-[#82966A]/30
+                rounded-3xl
+                p-6
+                shadow-sm shadow-[#82966A]/10
+                flex flex-col gap-4
+                sticky top-6
+                transition-all duration-300
+            "
+        >
             <div className="flex items-center justify-between border-b border-[#82966A]/20 pb-3">
                 <div className="flex items-center gap-2">
                     <Sprout className="w-5 h-5 text-sage" />
+
                     <h2 className="text-olive text-lg font-semibold">
-                        Garden Basket
+                        {t("basketTitle")}
                     </h2>
+
                     <span className="text-xs font-medium bg-[#82966A]/15 text-olive px-2.5 py-0.5 rounded-full">
                         {savedResults.length}
                     </span>
@@ -56,16 +75,21 @@ export default function GardenBasket({ savedResults, onRemove, onClear }: Garden
                         onClick={onClear}
                         className="text-xs text-muted-foreground hover:text-destructive h-8 px-2"
                     >
-                        Clear all
+                        {t("clearAll")}
                     </Button>
                 )}
             </div>
 
             {savedResults.length === 0 ? (
                 <div className="py-10 px-4 text-center flex flex-col items-center gap-2 border border-dashed border-[#82966A]/30 rounded-2xl bg-background/40">
-                    <p className="text-sm font-medium text-olive">Your basket is empty</p>
+                    <p className="text-sm font-medium text-olive">
+                        {t("basketEmpty")}
+                    </p>
+
                     <p className="text-xs text-muted-foreground max-w-xs leading-relaxed">
-                        Click <span className="font-semibold text-foreground">+ Harvest</span> on any search result to collect useful sources for your research.
+                        {t("basketEmptyDescription", {
+                            harvest: `+ ${t("harvest")}`,
+                        })}
                     </p>
                 </div>
             ) : (
@@ -88,9 +112,13 @@ export default function GardenBasket({ savedResults, onRemove, onClear }: Garden
                                         rel="noopener noreferrer"
                                         className="text-sm font-semibold text-olive hover:underline flex items-center gap-1.5 truncate"
                                     >
-                                        <span className="truncate">{item.title}</span>
+                                        <span className="truncate">
+                                            {item.title}
+                                        </span>
+
                                         <ExternalLink className="w-3.5 h-3.5 shrink-0 text-sage" />
                                     </a>
+
                                     <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
                                         {item.snippet}
                                     </p>
@@ -99,7 +127,9 @@ export default function GardenBasket({ savedResults, onRemove, onClear }: Garden
                                 <button
                                     type="button"
                                     onClick={() => onRemove(item.id)}
-                                    aria-label={`Remove ${item.title}`}
+                                    aria-label={t("removeSavedResult", {
+                                        title: item.title,
+                                    })}
                                     className="text-muted-foreground hover:text-destructive p-1 rounded-lg transition-colors shrink-0"
                                 >
                                     <Trash2 className="w-4 h-4" />
@@ -121,12 +151,12 @@ export default function GardenBasket({ savedResults, onRemove, onClear }: Garden
                         {copied ? (
                             <>
                                 <Check className="w-4 h-4" />
-                                <span>Copied as Markdown!</span>
+                                <span>{t("copiedAsMarkdown")}</span>
                             </>
                         ) : (
                             <>
                                 <Copy className="w-4 h-4" />
-                                <span>Export Basket (Markdown)</span>
+                                <span>{t("exportBasket")}</span>
                             </>
                         )}
                     </Button>

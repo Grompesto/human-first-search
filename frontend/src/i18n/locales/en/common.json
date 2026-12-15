@@ -1,0 +1,15 @@
+{
+  "search": "Search",
+  "settings": "Settings",
+  "save": "Save preferences",
+  "reset": "Reset",
+  "close": "Close",
+  "previous": "Previous",
+  "next": "Next",
+  "loading": "Loading...",
+  "error": "Something went wrong.",
+  "aboutTheGarden": "ABOUT THE GARDEN",
+  "aboutProjectTitle": "About Garden Search",
+  "aboutProjectDescription": "Garden Search is a student project developed by a team of three third-year university students. Our goal is to explore a more human-first approach to discovering information across the web.",
+  "contactTeam": "Contact the team"
+}

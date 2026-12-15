@@ -1,11 +1,26 @@
-'use client';
+"use client";
 
 import { Slider } from "@/components/ui/slider";
 import { Button } from "@/components/ui/button";
-import { Bot, Brain, SlidersHorizontal, RotateCcw, ChevronUp, ChevronDown } from "lucide-react";
+import {
+    Bot,
+    Brain,
+    SlidersHorizontal,
+    RotateCcw,
+    ChevronUp,
+    ChevronDown,
+} from "lucide-react";
+import { useTranslation } from "react-i18next";
 
-export type SortOption = "best_match" | "human_first" | "keyword_match";
-export type SourceFilter = "all" | "wikipedia" | "other";
+export type SortOption =
+    | "best_match"
+    | "human_first"
+    | "keyword_match";
+
+export type SourceFilter =
+    | "all"
+    | "wikipedia"
+    | "other";
 
 interface SearchSettingsProps {
     strictness: number;
@@ -28,6 +43,8 @@ export default function SearchSettings({
     isCollapsed = false,
     onToggleCollapse,
 }: SearchSettingsProps) {
+    const { t } = useTranslation("search");
+
     function handleValueChange(value: number | readonly number[]) {
         const numericValue = Array.isArray(value) ? value[0] : value;
         onStrictnessChange(isNaN(numericValue) ? 0 : numericValue);
@@ -40,7 +57,21 @@ export default function SearchSettings({
     }
 
     const hasActiveFilters =
-        strictness !== 0 || sortBy !== "best_match" || sourceFilter !== "all";
+        strictness !== 0 ||
+        sortBy !== "best_match" ||
+        sourceFilter !== "all";
+
+    const sortOptions: { id: SortOption; label: string }[] = [
+        { id: "best_match", label: t("bestMatch") },
+        { id: "human_first", label: t("humanFirst") },
+        { id: "keyword_match", label: t("keywordMatch") },
+    ];
+
+    const sourceOptions: { id: SourceFilter; label: string }[] = [
+        { id: "all", label: t("allSources") },
+        { id: "wikipedia", label: "Wikipedia" },
+        { id: "other", label: t("blogsAndDocs") },
+    ];
 
     return (
         <div className="relative w-full pb-3.5">
@@ -58,13 +89,15 @@ export default function SearchSettings({
             >
                 <div
                     className={`flex items-center justify-between transition-all duration-300 ${
-                        isCollapsed ? "pb-0" : "border-b border-[#82966A]/15 pb-3 mb-4"
+                        isCollapsed
+                            ? "pb-0"
+                            : "border-b border-[#82966A]/15 pb-3 mb-4"
                     }`}
                 >
                     <div className="flex items-center gap-2">
                         <SlidersHorizontal className="w-4 h-4 text-sage shrink-0" />
                         <h2 className="text-olive text-base font-semibold tracking-tight">
-                            Garden Filters
+                            {t("gardenFilters")}
                         </h2>
                     </div>
 
@@ -83,7 +116,7 @@ export default function SearchSettings({
                             className="h-7 px-2 text-xs text-muted-foreground hover:text-olive gap-1"
                         >
                             <RotateCcw className="w-3 h-3" />
-                            <span>Reset</span>
+                            <span>{t("resetFilters")}</span>
                         </Button>
                     </div>
                 </div>
@@ -98,22 +131,30 @@ export default function SearchSettings({
                     <div className="overflow-hidden">
                         <div
                             className={`grid grid-cols-1 md:grid-cols-12 gap-5 items-center pb-1 transition-transform duration-300 ease-in-out ${
-                                isCollapsed ? "-translate-y-2" : "translate-y-0"
+                                isCollapsed
+                                    ? "-translate-y-2"
+                                    : "translate-y-0"
                             }`}
                         >
                             <div className="md:col-span-6 flex flex-col gap-2.5">
                                 <div className="flex items-center justify-between text-sm">
-                                    <span className="font-medium text-olive">AI Strictness</span>
-                                    <span className="font-semibold text-primary">{strictness}%</span>
+                                    <span className="font-medium text-olive">
+                                        {t("aiStrictness")}
+                                    </span>
+
+                                    <span className="font-semibold text-primary">
+                                        {strictness}%
+                                    </span>
                                 </div>
 
                                 <div className="flex items-center justify-between text-xs text-muted-foreground">
                                     <div className="flex items-center gap-1.5">
                                         <Bot className="text-sage w-4 h-4 shrink-0" />
-                                        <span>Allow AI</span>
+                                        <span>{t("allowAI")}</span>
                                     </div>
+
                                     <div className="flex items-center gap-1.5">
-                                        <span>Strict Human-Only</span>
+                                        <span>{t("strictHumanOnly")}</span>
                                         <Brain className="text-sage w-4 h-4 shrink-0" />
                                     </div>
                                 </div>
@@ -124,24 +165,26 @@ export default function SearchSettings({
                                     min={0}
                                     max={100}
                                     step={1}
-                                    aria-label="AI Strictness"
+                                    aria-label={t("aiStrictness")}
                                     className="w-full py-1"
                                 />
                             </div>
 
                             <div className="md:col-span-6 flex flex-col gap-3 md:border-l md:border-[#82966A]/15 md:pl-5">
                                 <div className="flex flex-col gap-1.5">
-                                    <label className="text-xs font-medium text-olive">Sort By</label>
+                                    <label className="text-xs font-medium text-olive">
+                                        {t("sortBy")}
+                                    </label>
+
                                     <div className="flex flex-wrap gap-1.5">
-                                        {[
-                                            { id: "best_match", label: "Best Match" },
-                                            { id: "human_first", label: "Human-First" },
-                                            { id: "keyword_match", label: "Keyword Match" },
-                                        ].map((opt) => (
+                                        {sortOptions.map((opt) => (
                                             <button
                                                 key={opt.id}
                                                 type="button"
-                                                onClick={() => onSortByChange(opt.id as SortOption)}
+                                                aria-pressed={sortBy === opt.id}
+                                                onClick={() =>
+                                                    onSortByChange(opt.id)
+                                                }
                                                 className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-all ${
                                                     sortBy === opt.id
                                                         ? "bg-primary text-primary-foreground shadow-xs"
@@ -155,17 +198,19 @@ export default function SearchSettings({
                                 </div>
 
                                 <div className="flex flex-col gap-1.5">
-                                    <label className="text-xs font-medium text-olive">Source Domain</label>
+                                    <label className="text-xs font-medium text-olive">
+                                        {t("sourceDomain")}
+                                    </label>
+
                                     <div className="flex gap-1.5">
-                                        {[
-                                            { id: "all", label: "All Sources" },
-                                            { id: "wikipedia", label: "Wikipedia" },
-                                            { id: "other", label: "Blogs & Docs" },
-                                        ].map((src) => (
+                                        {sourceOptions.map((src) => (
                                             <button
                                                 key={src.id}
                                                 type="button"
-                                                onClick={() => onSourceFilterChange(src.id as SourceFilter)}
+                                                aria-pressed={sourceFilter === src.id}
+                                                onClick={() =>
+                                                    onSourceFilterChange(src.id)
+                                                }
                                                 className={`flex-1 py-1 px-2 rounded-lg text-xs font-medium transition-all ${
                                                     sourceFilter === src.id
                                                         ? "bg-[#82966A]/25 text-olive border border-[#82966A]/50 font-semibold"
@@ -188,7 +233,11 @@ export default function SearchSettings({
                     type="button"
                     onClick={onToggleCollapse}
                     aria-expanded={!isCollapsed}
-                    aria-label={isCollapsed ? "Expand filters" : "Collapse filters"}
+                    aria-label={
+                        isCollapsed
+                            ? t("expandFilters")
+                            : t("collapseFilters")
+                    }
                     className="
                         group
                         absolute bottom-0 left-1/2 -translate-x-1/2
@@ -204,7 +253,11 @@ export default function SearchSettings({
                     "
                 >
                     <span className="w-5 h-1 rounded-full bg-[#82966A]/40 group-hover:bg-[#82966A]/70 transition-colors" />
-                    <span>{isCollapsed ? "Show" : "Hide"}</span>
+
+                    <span>
+                        {isCollapsed ? t("showFilters") : t("hideFilters")}
+                    </span>
+
                     {isCollapsed ? (
                         <ChevronDown className="w-3.5 h-3.5 text-sage transition-transform duration-200 group-hover:translate-y-0.5" />
                     ) : (

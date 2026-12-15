@@ -1,0 +1,22 @@
+{
+  "title": "Налаштуйте свій сад",
+  "subtitle": "Персоналізуйте свій досвід",
+  "language": "Мова",
+  "appearance": "Зовнішній вигляд",
+  "accessibility": "Спеціальні можливості",
+  "theme": "Тема",
+  "light": "Світла",
+  "dark": "Темна",
+  "system": "Системна",
+  "textSize": "Розмір тексту",
+  "small": "Малий",
+  "normal": "Звичайний",
+  "large": "Великий",
+  "reduceMotion": "Зменшити анімацію",
+  "saved": "Збережено!",
+  "searchPreferences": "Налаштування пошуку",
+  "defaultSorting": "Сортування за замовчуванням",
+  "bestMatch": "Найкраща відповідність",
+  "humanFirst": "Human-first",
+  "keywordMatch": "Відповідність ключовим словам"
+}

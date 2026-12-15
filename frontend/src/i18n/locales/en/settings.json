@@ -1,0 +1,22 @@
+{
+  "title": "Customize your garden",
+  "subtitle": "Personalize your experience",
+  "language": "Language",
+  "appearance": "Appearance",
+  "accessibility": "Accessibility",
+  "theme": "Theme",
+  "light": "Light",
+  "dark": "Dark",
+  "system": "System default",
+  "textSize": "Text size",
+  "small": "Small",
+  "normal": "Normal",
+  "large": "Large",
+  "reduceMotion": "Reduce animations",
+  "saved": "Saved!",
+  "searchPreferences": "Search preferences",
+  "defaultSorting": "Default sorting",
+  "bestMatch": "Best match",
+  "humanFirst": "Human-first",
+  "keywordMatch": "Keyword match"
+}
